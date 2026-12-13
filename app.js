@@ -623,11 +623,7 @@
         del.setAttribute("aria-label", "删除这篇文章");
         del.onclick = (e) => {
           e.stopPropagation();
-          const ok = typeof confirm === "function" ? confirm("删除《" + r.title + "》？删了就找不回来（可在设置里导出备份）") : true;
-          if (!ok) return;
-          S.removeReading(r.id);
-          renderReadingList();
-          toast("已删除《" + r.title + "》");
+          deleteReadingById(r.id, r.title);
         };
         el.appendChild(del);
       }
@@ -2108,6 +2104,61 @@
     row.parentNode.insertBefore(box, row.nextSibling);
   }
 
+
+  /* ---- 管理课文（删除自建文章） ---- */
+  function deleteReadingById(id, title) {
+    const ok = typeof confirm === "function"
+      ? confirm("删除《" + title + "》？\n删了就找不回来，删前可在设置里导出备份。")
+      : true;
+    if (!ok) return false;
+    S.removeReading(id);
+    if (currentReading && currentReading.id === id) {
+      currentReading = null;
+      $("#reader").classList.add("hidden");
+    }
+    renderReadingList();
+    renderManageList();
+    toast("已删除《" + title + "》");
+    return true;
+  }
+
+  function renderManageList() {
+    const box = $("#manageList");
+    if (!box) return;
+    box.innerHTML = "";
+    const mine = S.listMyReadings ? S.listMyReadings() : (st().userReadings || []);
+    if (!mine.length) {
+      box.innerHTML = '<p class="muted small">还没有自建课文。点「新建课文」或「粘贴导入」建一篇。</p>';
+      return;
+    }
+    mine.forEach((r) => {
+      const row = document.createElement("div");
+      row.className = "item";
+      row.style.position = "relative";
+      row.innerHTML = '<h4>' + esc(r.title) + '</h4><div class="meta">' +
+        (r.level || "自建") + " · " + (r.lines || []).length + " 句</div>";
+      const del = document.createElement("button");
+      del.className = "btn ghost danger small del-reading";
+      del.textContent = "删除";
+      del.onclick = (e) => {
+        e.stopPropagation();
+        deleteReadingById(r.id, r.title);
+      };
+      row.appendChild(del);
+      row.onclick = () => {
+        $("#manageModal").classList.add("hidden");
+        const fresh = S.readingsAll().find((x) => x.id === r.id);
+        if (fresh) openReading(fresh);
+      };
+      box.appendChild(row);
+    });
+  }
+
+  function openManage() {
+    $("#manageModal").classList.remove("hidden");
+    renderManageList();
+  }
+
   /* ================= 粘贴导入 ================= */
   function importSentences() {
     return C.splitSentences($("#imText").value);
@@ -2846,6 +2897,11 @@
 
     $("#btnNewReading").onclick = () => openEditor(null);
     $("#btnPasteImport").onclick = openImport;
+    $("#btnManageReading").onclick = openManage;
+    $("#manageClose").onclick = () => $("#manageModal").classList.add("hidden");
+    $("#manageModal").addEventListener("click", (e) => {
+      if (e.target.id === "manageModal") $("#manageModal").classList.add("hidden");
+    });
     $("#btnStory").onclick = openStoryModal;
     $("#charaSwitch").onclick = cycleChar;
     $("#spListen").onclick = (ev) => sp.drill && speak(sp.drill.ja, null, speechChar().id, ev && ev.currentTarget);
@@ -2909,14 +2965,7 @@
     $("#rDelete").onclick = () => {
       const r = currentReading;
       if (!r || !r.custom) { toast("内置文章不能删除"); return; }
-      const ok = typeof confirm === "function"
-        ? confirm("删除《" + r.title + "》？\n删了就找不回来，删前可在设置里导出备份。")
-        : true;
-      if (!ok) return;
-      S.removeReading(r.id);
-      currentReading = null;
-      renderReadingList();
-      toast("已删除《" + r.title + "》");
+      deleteReadingById(r.id, r.title);
     };
     $("#rEdit").onclick = () => currentReading && currentReading.custom && openEditor(currentReading);
     $("#rStoryReview").onclick = () => {

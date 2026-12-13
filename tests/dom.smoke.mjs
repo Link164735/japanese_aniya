@@ -884,6 +884,30 @@ test("更新：检测到新版本会出现「立即更新」", async () => {
   assert.ok($id("updNotes").children.length >= 1, "应渲染更新说明");
 });
 
+test("阅读：工具栏「管理课文」能列出自建文章并删除", () => {
+  boot();
+  const r = S.addReading({ title: "要删的文章", lines: ["テストです。"] });
+  collections.get(".tab").find((t) => t.dataset.tab === "reading").onclick();
+  assert.ok($id("btnManageReading"), "阅读工具栏应有「管理课文」");
+
+  $id("btnManageReading").onclick();
+  assert.equal($id("manageModal").classList.contains("hidden"), false, "应打开管理弹窗");
+  const rows = $id("manageList").children;
+  assert.ok(rows.length >= 1, "应列出至少一篇");
+  const row = rows.find((c) => String(c.innerHTML).includes("要删的文章"));
+  assert.ok(row, "应列出标题");
+
+  const del = row.children.find((c) => c.textContent === "删除");
+  assert.ok(del, "每行应有删除按钮");
+  del.onclick({ stopPropagation() {} });
+  assert.equal(S.state.userReadings.some((x) => x.id === r.id), false, "应已删除");
+  assert.equal(
+    $id("manageList").children.some((c) => String(c.innerHTML).includes("要删的文章")),
+    false,
+    "管理列表应刷新"
+  );
+});
+
 test("朗读：同一段再按一次是停止（不是重播）", () => {
   const calls = { speak: 0, cancel: 0 };
   globalThis.SpeechSynthesisUtterance = function (t) {

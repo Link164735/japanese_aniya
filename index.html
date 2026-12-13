@@ -169,6 +169,7 @@
           <button class="btn primary" id="btnPasteImport">粘贴导入</button>
           <button class="btn" id="btnStory">用背过的词编故事</button>
           <button class="btn" id="btnNewReading">＋ 新建课文</button>
+          <button class="btn ghost" id="btnManageReading">管理课文</button>
         </div>
       </div>
       <div class="list" id="readingList"></div>
@@ -457,6 +458,19 @@
   </div>
 
 
+
+
+  <!-- 管理课文 -->
+  <div class="modal hidden" id="manageModal">
+    <div class="modal-card">
+      <div class="row between">
+        <h3>管理我的课文</h3>
+        <button class="btn ghost" id="manageClose">关闭</button>
+      </div>
+      <p class="muted small">这里只列出你自己建的文章；内置文章不能删。</p>
+      <div class="list" id="manageList"></div>
+    </div>
+  </div>
 
   <!-- 反馈 / 提需求 -->
   <div class="modal hidden" id="fbModal">
