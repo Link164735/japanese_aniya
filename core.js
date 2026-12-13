@@ -660,10 +660,11 @@
         const prev = endsAt.get(i);
         const nextCh = text[i + hit.length] || "";
         const nextTok = starts.get(i + hit.length);
-        // 前一个字必须是一个词的结尾（避免从词中间切出助词）
-        const prevOk = sparse ? true : !!prev && prev.known;
+        // 前一个字必须是一个词的结尾（避免从词中间切出助词）；未收录的片假名词也放行
+        const prevOk = sparse ? true : !!prev && (prev.known || /^[\u30a0-\u30ff\u30fc]+$/.test(prev.text));
         // 后面要么接标点，要么接一个已知词的开头
-        const nextOk = !!nextCh && nextCh !== hit && (sparse || PUNCT.test(nextCh) || (nextTok && nextTok.known) || /[\u4e00-\u9fff]/.test(nextCh));
+        // 后面接标点、已知词，或任意假名/汉字都算合法（片假名生词多，不能因此丢掉助词）
+        const nextOk = !!nextCh && nextCh !== hit && (sparse || PUNCT.test(nextCh) || (nextTok && nextTok.known) || /[\u3040-\u30ff\u4e00-\u9fff]/.test(nextCh));
         if (prevOk && nextOk) {
           const before = prev ? prev.text : "";
           let role = PARTICLE_ROLES[hit];

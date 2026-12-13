@@ -18,6 +18,7 @@ const ASSETS = [
   "./data_grammar_extra.js",
   "./data_grammar_related.js",
   "./data_grammar_patterns.js",
+  "./data_katakana.js",
   "./data_docs.js",
   "./data_docwords.js",
   "./data_listening_words.js",

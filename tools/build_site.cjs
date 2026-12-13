@@ -15,7 +15,7 @@ const SITE_FILES = [
   "updates.json", "version.js", "app.js", "core.js", "store.js",
   "speech.js", "rhythm.js", "story.js", "feedback.js", "ios.js",
   "data.js", "data_jlpt.js", "data_grammar.js", "data_grammar_extra.js",
-  "data_grammar_related.js", "data_grammar_patterns.js", "data_docs.js",
+  "data_grammar_related.js", "data_grammar_patterns.js", "data_katakana.js", "data_docs.js",
   "data_docwords.js", "data_listening_words.js", "data_chars.js",
   "README.md",
 ];
