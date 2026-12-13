@@ -4,6 +4,8 @@ const ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
+  "./ios.css",
+  "./ios.js",
   "./core.js",
   "./store.js",
   "./app.js",

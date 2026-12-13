@@ -1,0 +1,168 @@
+/* iPhone / iOS 专用层：只在 <html class="ios touch"> 时生效，桌面不受影响 */
+
+html.ios, html.ios body {
+  height: 100%;
+  overscroll-behavior-y: contain;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+
+html.ios body {
+  /* 刘海屏 + 底部 Home 指示条 */
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html.ios #app {
+  padding: 12px 14px calc(84px + env(safe-area-inset-bottom));
+  max-width: none;
+}
+
+/* ---------- 顶栏：吸顶 + 毛玻璃 ---------- */
+html.ios header.topbar,
+html.ios .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  margin: -12px -14px 10px;
+  padding: 10px 14px 8px;
+  background: rgba(16, 12, 22, 0.82);
+  backdrop-filter: saturate(140%) blur(14px);
+  -webkit-backdrop-filter: saturate(140%) blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+
+/* ---------- 标签栏：移到底部，拇指可达 ---------- */
+html.ios .tabs {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  margin: 0;
+  padding: 6px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  border-radius: 16px;
+  background: rgba(22, 18, 32, 0.92);
+  backdrop-filter: saturate(140%) blur(18px);
+  -webkit-backdrop-filter: saturate(140%) blur(18px);
+  border: 1px solid #ffffff1a;
+  box-shadow: 0 18px 40px -18px #000;
+  z-index: 50;
+}
+
+html.ios .tab {
+  min-height: 46px;
+  padding: 6px 2px;
+  font-size: 12px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
+}
+
+html.ios .tab .badge {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  font-size: 10px;
+}
+
+/* ---------- 触控目标：最小 44px ---------- */
+html.ios .btn,
+html.ios .icon-btn,
+html.ios .chip,
+html.ios .g-link,
+html.ios .select,
+html.ios .input {
+  min-height: 44px;
+}
+
+html.ios .btn { padding: 11px 16px; font-size: 15px; }
+html.ios .icon-btn { width: 44px; height: 44px; }
+
+/* 输入框 ≥16px，否则 Safari 会自动放大页面 */
+html.ios input,
+html.ios textarea,
+html.ios select {
+  font-size: 16px !important;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* ---------- 答题区：大字号、按钮整行 ---------- */
+html.ios .quiz-prompt,
+html.ios #fpFront,
+html.ios .br-word { font-size: 34px; }
+
+html.ios .grade-row,
+html.ios #fpGradeRow,
+html.ios .row.end {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+html.ios .grade-row .btn { width: 100%; }
+
+/* 选项列表：更大行高，避免误触 */
+html.ios .option {
+  min-height: 56px;
+  padding: 14px 16px;
+  font-size: 16px;
+}
+
+/* ---------- 弹窗：底部抽屉 ---------- */
+html.ios .modal { align-items: flex-end; padding: 0; }
+html.ios .modal-card {
+  width: 100%;
+  max-height: 88dvh;
+  border-radius: 20px 20px 0 0;
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+  animation: sheet-up 0.24s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+@keyframes sheet-up { from { transform: translateY(18px); opacity: 0.6; } to { transform: none; opacity: 1; } }
+
+/* ---------- 口语页：大麦克风 ---------- */
+html.ios #spRecord { min-height: 56px; font-size: 17px; }
+html.ios #spChat { max-height: 42dvh; -webkit-overflow-scrolling: touch; }
+
+/* ---------- 滚动 ---------- */
+html.ios .pane,
+html.ios .dict-results,
+html.ios #spChat,
+html.ios .reading-body,
+html.ios .modal-card {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ---------- 悬停释义：触屏改成长按/点按定位 ---------- */
+html.touch .hover-tip { pointer-events: none; font-size: 14px; }
+
+/* ---------- 安装引导条 ---------- */
+.ios-install {
+  position: fixed;
+  left: 8px; right: 8px;
+  bottom: calc(74px + env(safe-area-inset-bottom));
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #ff5fa2, #a06bff);
+  color: #fff;
+  box-shadow: 0 18px 40px -18px #000;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.ios-install b { font-size: 14px; }
+.ios-install button {
+  margin-left: auto;
+  min-width: 44px; min-height: 44px;
+  border: 0; border-radius: 12px;
+  background: #ffffff2e; color: #fff; font-size: 13px;
+}
+.ios-install .share-icon { font-size: 16px; }

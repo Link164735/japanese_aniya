@@ -867,6 +867,25 @@ test("更新：检测到新版本会出现「立即更新」", async () => {
   assert.ok($id("updNotes").children.length >= 1, "应渲染更新说明");
 });
 
+test("iOS 触屏：点例句里的词直接显示释义（无 hover）", () => {
+  boot();
+  resetProgress();
+  globalThis.__JP_IOS__ = { isTouch: true, isIOS: true };
+  $id("vMode").value = "flip";
+  $id("btnStart").onclick();
+  const fake = {
+    dataset: { s: "学生" },
+    closest: (sel) => (sel === ".tok" ? fake : null),
+    getBoundingClientRect: () => ({ left: 30, top: 200, right: 70, bottom: 220 }),
+  };
+  $id("hoverTip").classList.add("hidden");
+  $id("wordPop").classList.add("hidden");
+  $id("fpExample").onclick({ target: fake, stopPropagation() {} });
+  assert.equal($id("hoverTip").classList.contains("hidden"), false, "触屏点按应显示释义");
+  assert.equal($id("wordPop").classList.contains("hidden"), true, "已知词不该弹窗");
+  delete globalThis.__JP_IOS__;
+});
+
 test("例句：鼠标悬停即显示释义，移开隐藏", async () => {
   boot();
   resetProgress();

@@ -1366,6 +1366,14 @@
   }
 
   // 例句专用：已知词靠悬停看释义，未收录词点一下才弹补录
+  function isTouchUI() {
+    const root = document.documentElement;
+    if (root && root.classList && root.classList.contains) {
+      if (root.classList.contains("touch")) return true;
+    }
+    return !!(window.__JP_IOS__ && window.__JP_IOS__.isTouch);
+  }
+
   function bindExampleTokens(el) {
     if (!el) return;
     bindHoverTokens(el);
@@ -1374,7 +1382,20 @@
       if (!tok) return;
       const surface = tok.dataset.s;
       const known = S.dict().has(surface) || !!C.deinflect(surface, S.dict());
-      if (known) return; // 已知：只用悬停
+
+      // 触屏没有 hover：点一下就在指头附近显示释义
+      if (isTouchUI()) {
+        const rect = tok.getBoundingClientRect ? tok.getBoundingClientRect() : null;
+        if (rect) {
+          showHoverTip(surface, rect);
+          clearTimeout(el._tapTipTimer);
+          el._tapTipTimer = setTimeout(hideHoverTip, 2600);
+        }
+        if (!known) openWordPop(surface, tok);
+        return;
+      }
+
+      if (known) return; // 桌面：已知词只用悬停
       if (ev.stopPropagation) ev.stopPropagation();
       openWordPop(surface, tok);
     };

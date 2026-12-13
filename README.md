@@ -308,6 +308,34 @@ $env:JP_TOKEN="你的令牌"; node server/server.cjs 8787   # 允许其他设备
 - 服务器**只收需求、不执行命令**；出包仍由开发者/CI 完成（安全考虑）
 
 评估与取舍见 **[docs/SERVER.md](docs/SERVER.md)**。
+
+## iPhone 操作优化（iOS 层）
+
+打开 `ios.css` / `ios.js` 后，检测到 iOS 或触屏设备会自动启用（桌面完全不受影响）：
+
+| 优化 | 说明 |
+| --- | --- |
+| 底部标签栏 | 六个标签移到屏幕底部（拇指可达），毛玻璃 + 安全区留白 |
+| 安全区适配 | `env(safe-area-inset-*)`，刘海和 Home 指示条不挡内容 |
+| 触控目标 | 按钮/标签/输入框最小 44px，答题按钮整行两列 |
+| 防误缩放 | 输入框字号 ≥16px（Safari 不会自动放大），禁用双击缩放 |
+| 弹窗改抽屉 | 从底部滑出、圆角、可滚动，`88dvh` 上限 |
+| 吸顶头部 | 滚动时头部固定并模糊，角色栏不占屏 |
+| 键盘避让 | `visualViewport` 监听，输入框自动滚到可视区 |
+| **点按释义** | 触屏没有 hover：点例句里的词直接在指头附近弹出释义（2.6 秒后自动收起） |
+| 安装引导 | Safari 里未安装时，底部出现「添加到主屏幕」提示条，可永久关闭 |
+
+### iOS 特供版（dist-ios）
+
+```powershell
+node tools/build_site.cjs     # 同时生成 dist-site 与 dist-ios
+```
+
+| 目录/文件 | 用途 |
+| --- | --- |
+| `dist-site/` | 通用版（桌面 + 手机自适应） |
+| `dist-ios/` | iOS 特供版：竖屏清单、`install.html` 安装引导页、`_headers` 缓存规则 |
+| `jp-tutor-site.zip` / `jp-tutor-ios.zip` | 可直接拖到 Netlify Drop / Cloudflare Pages 的部署包（正斜杠路径、根目录即 index.html） |
 ## 装到 iPhone / 手机
 
 这个项目是纯网页，已经配好 PWA（`manifest.webmanifest` + `sw.js` + 图标）：在 iPhone Safari 里打开后「分享 → 添加到主屏幕」，就有图标、全屏、**断网可用**。

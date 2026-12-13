@@ -532,6 +532,21 @@ check("需求服务器：server.cjs 只收需求、不执行命令", () => {
   return "health + feedback, 无命令执行";
 });
 
+check("iOS 适配层：ios.css/ios.js 接入 + 进 SW 缓存 + 构建脚本", () => {
+  const html = fs.readFileSync(path.join(rootDir, "index.html"), "utf8");
+  if (!html.includes("ios.css")) return bug("index 未引入 ios.css");
+  if (!html.includes("ios.js")) return bug("index 未引入 ios.js");
+  const css = fs.readFileSync(path.join(rootDir, "ios.css"), "utf8");
+  if (!css.includes("env(safe-area-inset-bottom)")) return bug("缺安全区适配");
+  if (!css.includes("grid-template-columns: repeat(6, 1fr)")) return bug("底部标签栏未适配");
+  const sw = fs.readFileSync(path.join(rootDir, "sw.js"), "utf8");
+  if (!sw.includes("./ios.css") || !sw.includes("./ios.js")) return bug("SW 未缓存 iOS 资源");
+  const iosJs = fs.readFileSync(path.join(rootDir, "ios.js"), "utf8");
+  if (!iosJs.includes("visualViewport")) return bug("缺键盘避让");
+  if (!fs.existsSync(path.join(rootDir, "tools/build_site.cjs"))) return bug("缺构建脚本");
+  return "ok";
+});
+
 /* ---------------- 输出 ---------------- */
 const fails = log.filter((l) => l[0] !== "PASS");
 console.log(`\n共 ${log.length} 项检查，失败 ${fails.length} 项\n`);
