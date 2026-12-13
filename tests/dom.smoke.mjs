@@ -398,6 +398,23 @@ test("粘贴导入：自动切句、保存成课文、逐句语法面板", () =>
   assert.match(panel.innerHTML, /句型/);
   assert.match(panel.innerHTML, /助词/);
   assert.match(panel.innerHTML, /谓语形态/);
+  assert.match(panel.innerHTML, /整句翻译/, "面板应带整句翻译");
+  assert.match(panel.innerHTML, /天気/, "译文应包含原文关键词对应的中文");
+});
+
+test("语法面板：内置文章也能取到逐句译文", () => {
+  boot();
+  collections.get(".tab").find((t) => t.dataset.tab === "reading").onclick();
+  $id("readingList").children[0].onclick();
+  const row = $id("rBody").children[0];
+  const gramBtn = row.children.find((c) => c.textContent === "文");
+  gramBtn.onclick({ stopPropagation() {} });
+  const panel = row.nextElementSibling;
+  assert.ok(panel && panel.classList.contains("gram-panel"), "应插入语法面板");
+  assert.match(panel.innerHTML, /整句翻译/);
+  // 译文是中文，且不能是「这篇没有配译文」
+  assert.doesNotMatch(panel.innerHTML, /这篇没有配译文/);
+  assert.match(panel.innerHTML, /[\u4e00-\u9fff]{4,}/, "应有一段中文译文");
 });
 
 test("语法模块：按等级筛选 + 复习出卡 + SRS 记录", () => {

@@ -694,7 +694,7 @@
       gram.textContent = "文";
       gram.title = "逐句语法";
       gram.setAttribute("aria-label", "查看这句的语法");
-      gram.onclick = (e) => { e.stopPropagation(); toggleGrammar(row, line); };
+      gram.onclick = (e) => { e.stopPropagation(); toggleGrammar(row, line, i); };
       row.appendChild(jp);
       row.appendChild(play);
       row.appendChild(gram);
@@ -1994,7 +1994,71 @@
 
 
   /* ================= 逐句语法 ================= */
-  function toggleGrammar(row, line) {
+
+  /* 这一行的中文译文：逐句对齐 → 全篇逐句 → 整段 → 整篇 → 逐词兜底 */
+  function lineTranslation(r, idx, line) {
+    const out = { zh: "", pairs: [] };
+    if (!r) return out;
+
+    // 1) 导入时逐句对齐的译文
+    if (Array.isArray(r.lineZh) && r.lineZh[idx]) {
+      out.zh = r.lineZh[idx];
+      return out;
+    }
+    if (!r.zh) return out;
+
+    // 2) 全篇按句切分对齐（内置文章常见：多段日文 + 一整段译文）
+    try {
+      const jaAll = [];
+      (r.lines || []).forEach((ln, i) => {
+        C.splitSentences(ln).forEach((s) => jaAll.push({ line: i, text: s }));
+      });
+      const zhAll = C.splitSentences(String(r.zh));
+      if (jaAll.length === zhAll.length && jaAll.length) {
+        const mine = jaAll.map((x, k) => ({ ja: x, zh: zhAll[k] })).filter((x) => x.ja.line === idx);
+        if (mine.length === 1) {
+          out.zh = mine[0].zh;
+        } else if (mine.length > 1) {
+          out.pairs = mine.map((x) => ({ ja: x.ja.text, zh: x.zh }));
+          out.zh = mine.map((x) => x.zh).join("");
+        }
+        if (out.zh) return out;
+      }
+    } catch (e) { /* ignore */ }
+
+    // 3) 按段落对齐
+    const paras = String(r.zh).split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    let para = "";
+    if (paras.length === (r.lines || []).length) para = paras[idx] || "";
+    else if (paras.length === 1) para = paras[0];
+    if (!para) return out;
+    out.zh = para;
+
+    // 4) 一行里多句时，尝试逐句对照
+    try {
+      const jaParts = C.splitSentences(line);
+      const zhParts = C.splitSentences(para);
+      if (jaParts.length > 1 && jaParts.length === zhParts.length) {
+        out.pairs = jaParts.map((ja, k) => ({ ja: ja, zh: zhParts[k] }));
+      }
+    } catch (e) { /* ignore */ }
+    return out;
+  }
+
+  /* 没有译文时的兜底：逐词释义 */
+  function tokenGloss(line) {
+    const dict = S.dict();
+    const parts = [];
+    for (const t of C.segment(line, dict)) {
+      if (!t.known) continue;
+      const zh = t.entry && t.entry.zh ? t.entry.zh : "";
+      if (!zh) continue;
+      parts.push(t.text + "（" + zh.split(/[；;]/)[0] + "）");
+    }
+    return parts.slice(0, 14).join(" · ");
+  }
+
+  function toggleGrammar(row, line, lineIdx) {
     const next = row.nextElementSibling;
     if (next && next.classList && next.classList.contains("gram-panel")) {
       next.remove();
@@ -2010,7 +2074,24 @@
       ? res.particles.map((p) => `<li><b>${esc(p.p)}</b>（${esc(p.role)}）${p.before ? `　前面是「${esc(p.before)}」` : ""}</li>`).join("")
       : `<li class="muted">这句没有明显的格助词。</li>`;
     const forms = res.forms.length ? res.forms.join("、") : "未识别到明显的时态标记";
-    box.innerHTML = `
+
+    const tr = lineTranslation(currentReading, lineIdx, line);
+    let zhBlock = "";
+    if (tr.pairs.length) {
+      zhBlock = '<div class="gram-sec"><div class="gram-h">整句翻译</div><ul>' +
+        tr.pairs.map((p) => '<li><span class="jp-inline">' + esc(p.ja) + '</span><br><span class="muted">' + esc(p.zh) + "</span></li>").join("") +
+        "</ul></div>";
+    } else if (tr.zh) {
+      zhBlock = '<div class="gram-sec"><div class="gram-h">整句翻译</div><div>' + esc(tr.zh) + "</div></div>";
+    } else {
+      const gloss = tokenGloss(line);
+      zhBlock = '<div class="gram-sec"><div class="gram-h">整句翻译</div>' +
+        '<div class="muted">这篇没有配译文。</div>' +
+        (gloss ? '<div class="muted small" style="margin-top:4px">词义参考：' + esc(gloss) + "</div>" : "") +
+        "</div>";
+    }
+
+    box.innerHTML = zhBlock + `
       <div class="gram-sec"><div class="gram-h">句型</div><ul>${pats}</ul></div>
       <div class="gram-sec"><div class="gram-h">助词</div><ul>${parts}</ul></div>
       <div class="gram-sec"><div class="gram-h">谓语形态</div><div>${esc(forms)}</div></div>
