@@ -614,10 +614,11 @@
       el.innerHTML = `<h4>${esc(r.title)} ${done ? '<span class="done">✓</span>' : ""}${r.custom ? '<span class="tag">我的</span>' : ""}</h4>
         <div class="meta">${r.level || "自建"} · ${r.lines.length} 句${r.questions && r.questions.length ? ` · ${r.questions.length} 题` : ""}</div>`;
       el.onclick = () => openReading(r);
+      el.style.position = "relative";
       if (r.custom) {
         const del = document.createElement("button");
-        del.className = "icon-btn small danger";
-        del.textContent = "🗑";
+        del.className = "btn ghost danger small del-reading";
+        del.textContent = "删除";
         del.title = "删除这篇文章";
         del.setAttribute("aria-label", "删除这篇文章");
         del.onclick = (e) => {
@@ -658,6 +659,8 @@
     $("#rTitle").textContent = r.title;
     const rv = $("#rStoryReview");
     if (rv) rv.hidden = !r.story;
+    const rd = $("#rDelete");
+    if (rd) rd.classList.toggle("hidden", !r.custom);
     $("#rMeta").textContent = `${r.level || "自建"} · ${r.lines.length} 句${r.custom ? " · 我的课文" : ""}`;
     $("#rFurigana").checked = !!st().settings.furigana;
     $("#rRecite").checked = false;
@@ -2903,6 +2906,18 @@
       if (e.target.id === "importModal") $("#importModal").classList.add("hidden");
     });
     $("#rBack").onclick = renderReadingList;
+    $("#rDelete").onclick = () => {
+      const r = currentReading;
+      if (!r || !r.custom) { toast("内置文章不能删除"); return; }
+      const ok = typeof confirm === "function"
+        ? confirm("删除《" + r.title + "》？\n删了就找不回来，删前可在设置里导出备份。")
+        : true;
+      if (!ok) return;
+      S.removeReading(r.id);
+      currentReading = null;
+      renderReadingList();
+      toast("已删除《" + r.title + "》");
+    };
     $("#rEdit").onclick = () => currentReading && currentReading.custom && openEditor(currentReading);
     $("#rStoryReview").onclick = () => {
       if (!currentReading || !currentReading.story) return;

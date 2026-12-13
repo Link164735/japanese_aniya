@@ -1,4 +1,4 @@
-/* 用最小 DOM 桩跑 app.js：初始化 + 各背诵模式 + 阅读点词 + 自建课文 + 听力 */
+﻿/* 用最小 DOM 桩跑 app.js：初始化 + 各背诵模式 + 阅读点词 + 自建课文 + 听力 */
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -923,8 +923,12 @@ test("阅读：自建文章可以删除", () => {
   collections.get(".tab").find((t) => t.dataset.tab === "reading").onclick();
   const item = $id("readingList").children.find((c) => String(c.innerHTML).includes("临时测试文章"));
   assert.ok(item, "列表里应有这篇文章");
-  const del = item.children.find((c) => c.textContent === "🗑");
+  const del = item.children.find((c) => c.textContent === "删除");
   assert.ok(del, "自建文章应有删除按钮");
+
+  // 阅读页里也有「删除这篇」
+  item.onclick();
+  assert.equal($id("rDelete").classList.contains("hidden"), false, "自建文章阅读页应显示删除按钮");
 
   del.onclick({ stopPropagation() {} });
   assert.equal(S.state.userReadings.some((x) => x.id === r.id), false, "应已从存储中删除");
