@@ -69,7 +69,13 @@
       const buf = await res.arrayBuffer();
       const url = URL.createObjectURL(new Blob([buf], { type: "audio/mpeg" }));
       const audio = new Audio(url);
-      audio.onended = () => URL.revokeObjectURL(url);
+      speechState.audio = audio;
+      audio.onended = () => {
+        URL.revokeObjectURL(url);
+        if (speechState.audio === audio) speechState.audio = null;
+        speechState.key = null;
+        clearSpeechBtn();
+      };
       await audio.play();
       speak._last = { text: String(text), ai: true, voice: (char && char.voice && char.voice.tts) || "nova" };
       return true;
@@ -78,8 +84,67 @@
     }
   }
 
-  function speak(text, rate, charId) {
+  /* ---- 朗读状态：再点一次就是停止 ---- */
+  const speechState = { key: null, audio: null, btn: null };
+
+  function speechKey(text, charId) {
+    return (charId || "sys") + "|" + String(text || "").slice(0, 120);
+  }
+
+  function clearSpeechBtn() {
+    const b = speechState.btn;
+    if (b) {
+      b.classList.remove("playing");
+      if (b.dataset.speakLabel != null) b.textContent = b.dataset.speakLabel;
+    }
+    speechState.btn = null;
+  }
+
+  function stopSpeech(silent) {
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+    if (speechState.audio) {
+      try {
+        speechState.audio.pause();
+        speechState.audio.currentTime = 0;
+      } catch (e) { /* ignore */ }
+      speechState.audio = null;
+    }
+    speechState.key = null;
+    clearSpeechBtn();
+    if (!silent) toast("已停止");
+  }
+
+  function isSpeakingNow() {
+    if (speechState.audio && !speechState.audio.paused) return true;
+    try {
+      return !!(window.speechSynthesis && window.speechSynthesis.speaking);
+    } catch (e) { return false; }
+  }
+
+  function markSpeechBtn(btn, playing) {
+    if (!btn || !btn.dataset) return;
+    if (btn.dataset.speakLabel == null) btn.dataset.speakLabel = btn.textContent;
+    speechState.btn = btn;
+    if (playing) {
+      btn.classList.add("playing");
+      btn.textContent = "⏸";
+    } else {
+      clearSpeechBtn();
+    }
+  }
+
+  function speak(text, rate, charId, btn) {
     if (!text) return;
+    const key = speechKey(text, charId);
+    // 同一段正在播：再点一次 = 停止
+    if (speechState.key === key && isSpeakingNow()) {
+      stopSpeech();
+      return;
+    }
+    stopSpeech(true);
+    speechState.key = key;
+    if (btn) markSpeechBtn(btn, true);
+
     const char = charId ? charById(charId) : null;
     if (char && char.voice) {
       // 优先用 AI 音色；没有配置就退回系统 TTS，用音高/语速模拟角色
@@ -102,6 +167,8 @@
     u.rate = Math.max(0.6, Math.min(1.6, base * ((char && char.voice && char.voice.rate) || 1)));
     u.pitch = (char && char.voice && char.voice.pitch) || 1;
     speak._last = { text: String(text), rate: u.rate, pitch: u.pitch, voice: v ? v.name : "" };
+    u.onend = () => { speechState.key = null; clearSpeechBtn(); };
+    u.onerror = () => { speechState.key = null; clearSpeechBtn(); };
     window.speechSynthesis.speak(u);
     if (!v) toast("没找到日语语音，装一个日语语音包会更准");
   }
@@ -547,6 +614,22 @@
       el.innerHTML = `<h4>${esc(r.title)} ${done ? '<span class="done">✓</span>' : ""}${r.custom ? '<span class="tag">我的</span>' : ""}</h4>
         <div class="meta">${r.level || "自建"} · ${r.lines.length} 句${r.questions && r.questions.length ? ` · ${r.questions.length} 题` : ""}</div>`;
       el.onclick = () => openReading(r);
+      if (r.custom) {
+        const del = document.createElement("button");
+        del.className = "icon-btn small danger";
+        del.textContent = "🗑";
+        del.title = "删除这篇文章";
+        del.setAttribute("aria-label", "删除这篇文章");
+        del.onclick = (e) => {
+          e.stopPropagation();
+          const ok = typeof confirm === "function" ? confirm("删除《" + r.title + "》？删了就找不回来（可在设置里导出备份）") : true;
+          if (!ok) return;
+          S.removeReading(r.id);
+          renderReadingList();
+          toast("已删除《" + r.title + "》");
+        };
+        el.appendChild(del);
+      }
       list.appendChild(el);
     });
   }
@@ -605,7 +688,7 @@
       play.className = "icon-btn small";
       play.textContent = "🔊";
       play.setAttribute("aria-label", "朗读这句");
-      play.onclick = (e) => { e.stopPropagation(); speak(line); };
+      play.onclick = (e) => { e.stopPropagation(); speak(line, null, null, play); };
       const gram = document.createElement("button");
       gram.className = "icon-btn small";
       gram.textContent = "文";
@@ -2681,7 +2764,7 @@
     $("#btnPasteImport").onclick = openImport;
     $("#btnStory").onclick = openStoryModal;
     $("#charaSwitch").onclick = cycleChar;
-    $("#spListen").onclick = () => sp.drill && speak(sp.drill.ja, null, speechChar().id);
+    $("#spListen").onclick = (ev) => sp.drill && speak(sp.drill.ja, null, speechChar().id, ev && ev.currentTarget);
     $("#spRecord").onclick = startRecord;
     $("#spStop").onclick = stopRecord;
     $("#spRandom").onclick = () => {

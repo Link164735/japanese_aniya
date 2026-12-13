@@ -867,6 +867,53 @@ test("更新：检测到新版本会出现「立即更新」", async () => {
   assert.ok($id("updNotes").children.length >= 1, "应渲染更新说明");
 });
 
+test("朗读：同一段再按一次是停止（不是重播）", () => {
+  const calls = { speak: 0, cancel: 0 };
+  globalThis.SpeechSynthesisUtterance = function (t) {
+    this.text = t;
+    this.onend = null;
+    this.onerror = null;
+  };
+  globalThis.speechSynthesis = {
+    speaking: false,
+    cancel() { calls.cancel += 1; this.speaking = false; },
+    speak(u) { calls.speak += 1; this.speaking = true; this.last = u; },
+  };
+  boot();
+  collections.get(".tab").find((t) => t.dataset.tab === "reading").onclick();
+  $id("readingList").children[0].onclick();
+  const row = $id("rBody").children[0];
+  const play = row.children.find((c) => c.textContent === "🔊");
+  assert.ok(play, "句子应有朗读按钮");
+
+  play.onclick({ stopPropagation() {} });
+  assert.equal(calls.speak, 1, "第一次应开始朗读");
+  assert.equal(play.textContent, "⏸", "播放中按钮应变成停止");
+  assert.equal(globalThis.speechSynthesis.speaking, true);
+
+  play.onclick({ stopPropagation() {} });
+  assert.equal(globalThis.speechSynthesis.speaking, false, "第二次应停止");
+  assert.equal(calls.speak, 1, "不应该再放一次");
+  assert.equal(play.textContent, "🔊", "按钮应恢复");
+
+  delete globalThis.speechSynthesis;
+  delete globalThis.SpeechSynthesisUtterance;
+});
+
+test("阅读：自建文章可以删除", () => {
+  boot();
+  const r = S.addReading({ title: "临时测试文章", lines: ["これはテストです。"] });
+  collections.get(".tab").find((t) => t.dataset.tab === "reading").onclick();
+  const item = $id("readingList").children.find((c) => String(c.innerHTML).includes("临时测试文章"));
+  assert.ok(item, "列表里应有这篇文章");
+  const del = item.children.find((c) => c.textContent === "🗑");
+  assert.ok(del, "自建文章应有删除按钮");
+
+  del.onclick({ stopPropagation() {} });
+  assert.equal(S.state.userReadings.some((x) => x.id === r.id), false, "应已从存储中删除");
+  assert.equal(String($id("readingList").innerHTML).includes("临时测试文章"), false, "列表应刷新");
+});
+
 test("iOS 触屏：点例句里的词直接显示释义（无 hover）", () => {
   boot();
   resetProgress();
