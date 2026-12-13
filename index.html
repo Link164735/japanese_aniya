@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#ff5fa2" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="日语学习" />
+<link rel="apple-touch-icon" href="assets/icons/icon-180.png" />
+<link rel="icon" href="assets/icons/icon-192.png" />
+<title>日语学习 · 单词 / 阅读 / 语法 / 听力</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">あ</span>
+      <div>
+        <h1>日语学习</h1>
+        <p class="sub" id="brandSub">加载中…</p>
+      </div>
+    </div>
+    <div class="companion" id="companion">
+      <div class="chara-avatar" id="charaAvatar" title="点击看立绘"><span id="charaInitial">ぼ</span><img id="charaImg" alt="" /></div>
+      <div class="chara-bubble" id="charaBubble">
+        <b id="charaName">後藤ひとり</b>
+        <p id="charaLine">…</p>
+        <div class="chara-meter"><i id="charaMeterFill"></i></div>
+        <span class="chara-tier" id="charaTier">初対面 · 0</span>
+      </div>
+      <button class="chara-switch" id="charaSwitch" title="换一位陪学">⟳</button>
+    </div>
+
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="vocab">单词<span class="badge" id="dueBadge">0</span></button>
+      <button class="tab" data-tab="reading">阅读</button>
+      <button class="tab" data-tab="grammar">语法</button>
+      <button class="tab" data-tab="listening">听力</button>
+      <button class="tab" data-tab="speaking">口语</button>
+      <button class="tab" data-tab="stats">统计</button>
+    </nav>
+    <div class="top-actions">
+      <button class="icon-btn" id="btnFeedback" title="反馈 / 提需求">💬</button>
+        <button class="icon-btn" id="btnSettings" title="设置">⚙</button>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ==================== 单词 ==================== -->
+    <section class="pane active" id="pane-vocab">
+      <div class="toolbar">
+        <div class="row gap wrap">
+          <div class="level-chips" id="levelChips"></div>
+          <select id="vMode" class="select" title="背诵模式">
+            <option value="mixed">混合模式（推荐）</option>
+            <option value="jp2zh_choice">见日语 → 选中文</option>
+            <option value="jp2zh_type">见日语 → 写中文</option>
+            <option value="zh2jp_type">见中文 → 拼写日语</option>
+            <option value="zh2jp_choice">见中文 → 选日语</option>
+            <option value="audio2kana">听音 → 写假名</option>
+            <option value="flip">翻面自评</option>
+            <option value="browse">速刷（日中对照）</option>
+          </select>
+          <label class="switch" title="混合模式里是否出现「听音 → 写假名」"><input type="checkbox" id="vAudio" checked /> 含听音题</label>
+        </div>
+        <div class="row gap wrap">
+          <button class="btn primary" id="btnReview">复习 <span id="btnReviewN">0</span></button>
+          <button class="btn" id="btnNew">学新词 <span id="btnNewN">0</span></button>
+          <button class="btn ghost" id="btnStart">混合开始</button>
+          <button class="btn ghost" id="btnRestart" title="按当前模式和词表重新排队">从头开始</button>
+          <button class="btn ghost" id="btnDict" title="查词">🔍 查词</button>
+          <button class="btn ghost" id="btnUndo" title="Ctrl+Z">撤销</button>
+        </div>
+        <div class="row gap">
+          <div class="stat"><b id="vDue">0</b><span>到期</span></div>
+          <div class="stat"><b id="vNew">0</b><span>今日新词</span></div>
+          <div class="stat"><b id="vTotal">0</b><span>已学</span></div>
+          <div class="stat"><b id="vAcc">—</b><span>今日正确率</span></div>
+        </div>
+      </div>
+
+      <div class="progress-wrap"><div class="progress"><i id="vProgressBar"></i></div><span id="vProgressText" class="muted small"></span></div>
+
+      <div class="study">
+        <div class="empty" id="vocabEmpty">
+          <p>选一个模式，点「开始」。到期复习排在前面，新词按每天上限自动加入。</p>
+          <p class="muted">快捷键：<kbd>Enter</kbd> 提交 / 下一个，<kbd>1</kbd>-<kbd>4</kbd> 自评，<kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤销</p>
+        </div>
+
+  
+      <!-- 速刷 -->
+      <div class="panel-card hidden" id="browsePanel">
+        <div class="card-top">
+          <span class="muted small" id="brIndex"></span>
+          <span class="level-badge" id="brLevel"></span>
+        </div>
+        <div class="br-word" id="brWord"></div>
+        <div class="br-kana" id="brKana"></div>
+        <div class="br-zh" id="brZh"></div>
+        <div class="example" id="brExample"></div>
+        <div class="example-zh" id="brExampleZh"></div>
+        <div class="row gap wrap" style="margin-top:14px">
+          <button class="btn" id="brPrev">← 上一个</button>
+          <button class="btn primary" id="brNext">下一个 →</button>
+          <button class="btn ghost" id="brKnown">认识</button>
+          <button class="btn ghost" id="brUnknown">不认识</button>
+          <span class="muted small">← → 键也能翻</span>
+        </div>
+      </div>
+
+      <!-- 翻面自评 -->
+        <div class="panel-card hidden" id="flipPanel">
+          <div class="card-top">
+            <span class="pill" id="fpTip"></span>
+            <button class="icon-btn small" id="fpSpeak" title="朗读">🔊</button>
+          </div>
+          <div class="card-front" id="fpFront">—</div>
+          <div class="card-back hidden" id="fpBack">
+            <div class="kana" id="fpKana"></div>
+            <div class="romaji" id="fpRomaji"></div>
+            <div class="meaning" id="fpMeaning"></div>
+            <div class="example" id="fpExample"></div>
+            <div class="example-zh" id="fpExampleZh"></div>
+          </div>
+          <div class="center-row" id="fpRevealRow"><button class="btn big" id="fpReveal">显示答案</button></div>
+          <div class="grade-row hidden" id="fpGradeRow">
+            <button class="btn grade g0" data-grade="again">不会<kbd>1</kbd></button>
+            <button class="btn grade g1" data-grade="hard">勉强<kbd>2</kbd></button>
+            <button class="btn grade g2" data-grade="good">记住<kbd>3</kbd></button>
+            <button class="btn grade g3" data-grade="easy">太简单<kbd>4</kbd></button>
+          </div>
+        </div>
+
+        <!-- 选择题 -->
+        <div class="panel-card hidden" id="choicePanel">
+          <div class="card-top"><span class="pill" id="cpTip"></span><button class="icon-btn small" id="cpSpeak" title="朗读">🔊</button></div>
+          <div class="quiz-prompt" id="cpPrompt">—</div>
+          <div class="quiz-options" id="cpOptions"></div>
+          <div class="quiz-feedback" id="cpFeedback"></div>
+          <div class="center-row"><button class="btn primary" id="cpNext" disabled>下一个</button></div>
+        </div>
+
+        <!-- 输入题（写中文 / 拼写日语 / 听写） -->
+        <div class="panel-card hidden" id="typePanel">
+          <div class="card-top"><span class="pill" id="tpTip"></span><button class="icon-btn small" id="tpSpeak" title="朗读">🔊</button></div>
+          <div class="quiz-prompt" id="tpPrompt">—</div>
+          <div class="quiz-input-row">
+            <input id="tpInput" class="input big-input" autocomplete="off" spellcheck="false" />
+            <button class="btn primary" id="tpCheck">检查</button>
+          </div>
+          <div class="hint-line muted small" id="tpHint"></div>
+          <div class="quiz-feedback" id="tpFeedback"></div>
+          <div class="center-row"><button class="btn ghost" id="tpSkip">不会，看答案</button><button class="btn primary" id="tpNext" disabled>下一个</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 阅读 ==================== -->
+    <section class="pane" id="pane-reading">
+      <div class="toolbar">
+        <h2 class="h2">课文</h2>
+        <div class="row gap">
+          <button class="btn primary" id="btnPasteImport">粘贴导入</button>
+          <button class="btn" id="btnStory">用背过的词编故事</button>
+          <button class="btn" id="btnNewReading">＋ 新建课文</button>
+        </div>
+      </div>
+      <div class="list" id="readingList"></div>
+
+      <article class="reader hidden" id="reader">
+        <div class="row between wrap">
+          <div>
+            <h2 id="rTitle" class="h2"></h2>
+            <p class="muted small" id="rMeta"></p>
+          </div>
+          <div class="row gap wrap">
+            <label class="switch"><input type="checkbox" id="rFurigana" /> 振假名</label>
+            <label class="switch"><input type="checkbox" id="rZh" /> 中文</label>
+            <label class="switch"><input type="checkbox" id="rRecite" /> 背诵模式</label>
+            <button class="btn" id="rStoryReview" hidden>读完记为复习</button>
+          <button class="btn ghost" id="rEdit">编辑</button>
+            <button class="btn ghost" id="rBack">返回列表</button>
+          </div>
+        </div>
+        <p class="muted small">点任意词看释义、例句和相关语法；不认识的词可以一键收进生词本。</p>
+        <div class="reading-body" id="rBody"></div>
+        <div class="translation hidden" id="rZhBody"></div>
+        <div class="glossary" id="rGlossary"></div>
+        <div class="quiz-block" id="rQuestions"></div>
+      </article>
+    </section>
+
+    <!-- ==================== 语法 ==================== -->
+    <section class="pane" id="pane-grammar">
+      <div class="toolbar">
+        <div class="row gap wrap">
+          <div class="level-chips" id="gLevelChips"></div>
+          <input id="gSearch" class="input search" placeholder="搜索语法 / 句型 / 例句…" />
+        </div>
+        <div class="row gap wrap">
+          <button class="btn primary" id="btnGReview">复习 <span id="btnGReviewN">0</span></button>
+          <button class="btn" id="btnGNew">学新语法 <span id="btnGNewN">0</span></button>
+          <button class="btn ghost" id="btnGAll">看全部列表</button>
+        </div>
+        <div class="row gap">
+          <div class="stat"><b id="gDue">0</b><span>到期</span></div>
+          <div class="stat"><b id="gLearned">0</b><span>已学</span></div>
+          <div class="stat"><b id="gTotalN">0</b><span>选中等级共</span></div>
+        </div>
+      </div>
+
+      <div class="study hidden" id="gStudy">
+        <div class="card g-card">
+          <div class="row between">
+            <span class="level-badge" id="gStudyLevel">N5</span>
+            <span class="muted small" id="gStudyIdx"></span>
+          </div>
+          <div class="g-front" id="gStudyPattern"></div>
+          <div class="g-back hidden" id="gStudyBack">
+            <p class="explain" id="gStudyExplain"></p>
+            <div class="examples" id="gStudyExamples"></div>
+          </div>
+          <button class="btn primary" id="gStudyReveal">显示讲解</button>
+          <div class="grade-row hidden" id="gStudyGrades">
+            <button class="grade again" data-grade="again">不会</button>
+            <button class="grade hard" data-grade="hard">勉强</button>
+            <button class="grade good" data-grade="good">记住</button>
+            <button class="grade easy" data-grade="easy">太简单</button>
+          </div>
+        </div>
+        <div class="row gap"><button class="btn ghost" id="gStudyStop">结束</button></div>
+      </div>
+
+      <div class="list" id="grammarList"></div>
+      <article class="grammar-detail hidden" id="grammarDetail">
+        <div class="row between wrap">
+          <h2 id="gTitle" class="h2"></h2>
+          <button class="btn ghost" id="gBack">返回列表</button>
+        </div>
+        <div class="row gap"><span class="level-badge" id="gLevel"></span><span class="muted small" id="gId"></span></div>
+        <div class="pattern" id="gPattern"></div>
+        <p class="explain" id="gExplain"></p>
+        <div class="examples" id="gExamples"></div>
+        <div class="tip hidden" id="gContrast"></div>
+        <div class="tip hidden" id="gNotes"></div>
+        <div class="tip hidden" id="gSimilarWrap">相似语法：<span id="gSimilar"></span></div>
+      </article>
+    </section>
+
+    <!-- ==================== 听力 ==================== -->
+    <section class="pane" id="pane-listening">
+      <div class="toolbar">
+        <div class="row gap">
+          <div class="stat"><b id="lIndex">0/0</b><span>进度</span></div>
+          <div class="stat"><b id="lScore">0</b><span>正确</span></div>
+        </div>
+        <div class="row gap wrap">
+          <select id="lFilter" class="select">
+            <option value="all">全部类型</option>
+            <option value="word">单词</option>
+            <option value="sentence">句子</option>
+          </select>
+          <select id="lLevel" class="select">
+            <option value="all">全部等级</option>
+            <option value="5">N5</option>
+            <option value="4">N4</option>
+            <option value="3">N3</option>
+            <option value="2">N2</option>
+            <option value="1">N1</option>
+          </select>
+          <select id="lRate" class="select">
+            <option value="0.7">慢速 0.7x</option>
+            <option value="0.9" selected>常速 0.9x</option>
+            <option value="1.1">快速 1.1x</option>
+          </select>
+        </div>
+      </div>
+      <div class="listen-stage">
+        <div class="panel-card">
+          <button class="play-big" id="btnPlay">▶</button>
+          <div class="center-row gap">
+            <button class="btn ghost" id="btnReplay">重播</button>
+            <button class="btn ghost" id="btnHint">罗马字提示</button>
+            <button class="btn ghost" id="btnRevealListen">看答案</button>
+          </div>
+          <div class="hint hidden" id="lHint"></div>
+          <div class="quiz-input-row">
+            <input id="lInput" class="input big-input" placeholder="听到什么写什么（假名 / 罗马字都行）" autocomplete="off" />
+            <button class="btn primary" id="btnListenCheck">检查</button>
+          </div>
+          <div class="quiz-feedback" id="lFeedback"></div>
+          <div class="center-row gap">
+            <button class="btn" id="btnListenNext">下一题</button>
+            <button class="btn ghost" id="btnListenRestart">重头开始</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ==================== 口语 ==================== -->
+    <section class="pane" id="pane-speaking">
+      <div class="toolbar">
+        <h2 class="h2">口语 · 跟读纠音</h2>
+        <div class="row gap wrap">
+          <select id="spDrill" class="select wide"></select>
+          <button class="btn ghost" id="spRandom">换一句</button>
+        </div>
+      </div>
+
+      <div class="sp-coach">
+        <div class="sp-coach-avatar" id="spCoachAvatar"><img id="spCoachImg" alt="" /></div>
+        <div>
+          <b id="spCoachName">山田リョウ</b>
+          <p class="muted small" id="spCoachLine">…淡々と、いこう</p>
+        </div>
+        <select id="spCoach" class="select" title="口语搭子"></select>
+      </div>
+
+      <div class="card sp-card">
+        <div class="row between">
+          <span class="level-badge">跟读</span>
+          <span class="muted small" id="spFocus"></span>
+        </div>
+        <div class="sp-ja" id="spJa"></div>
+        <div class="sp-kana" id="spKana"></div>
+        <div class="sp-zh muted" id="spZh"></div>
+        <div class="row gap wrap sp-actions">
+          <button class="btn" id="spListen">🔊 听老师读</button>
+          <button class="btn primary" id="spRecord">🎤 开始录音</button>
+          <button class="btn hidden" id="spStop">■ 停止并评分</button>
+        </div>
+        <div class="muted small" id="spStatus">点「听老师读」先听一遍，再录音跟读。</div>
+      </div>
+
+      <div class="sp-result hidden" id="spResult">
+        <div class="row gap">
+          <div class="sp-score" id="spScore">0</div>
+          <div>
+            <div id="spComment" class="sp-comment"></div>
+            <div class="muted small" id="spHeard"></div>
+          </div>
+        </div>
+        <div class="row gap"><span class="muted small" id="spSub"></span></div>
+        <div class="sp-rhythm"><div class="sp-bars" id="spBars"></div></div>
+        <div class="sp-diff" id="spDiff"></div>
+        <ul class="sp-issues" id="spIssues"></ul>
+      </div>
+
+      <div class="card sp-card">
+        <div class="row between">
+          <h4 class="h4" style="margin:0">文字兜底（没有麦克风/识别接口时）</h4>
+          <span class="muted small">输入你刚才读的内容</span>
+        </div>
+        <div class="row gap">
+          <input id="spText" class="input" placeholder="用假名或汉字写你读的句子…" />
+          <button class="btn" id="spCheck">评分</button>
+        </div>
+      </div>
+
+      <div class="card sp-card">
+        <h4 class="h4">和老师对话</h4>
+        <p class="muted small">老师问一句，你录一句；识别后会给出发音分和回应。</p>
+        <div class="sp-chat" id="spChat"></div>
+        <div class="row gap wrap">
+          <button class="btn primary" id="spReply">🎤 回答</button>
+          <button class="btn" id="spAsk">下一句</button>
+          <label class="switch"><input type="checkbox" id="spAuto" checked /> 自动接话</label>
+        </div>
+        <div class="row gap" style="margin-top:8px">
+          <input id="spType" class="input" placeholder="也可以直接打字回答老师…" />
+          <button class="btn" id="spSend">发送</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 统计 ==================== -->
+    <section class="pane" id="pane-stats">
+      <div class="grid-cards">
+        <div class="metric"><b id="sToday">0</b><span>今日复习</span></div>
+        <div class="metric"><b id="sStreak">0</b><span>连续天数</span></div>
+        <div class="metric"><b id="sAccuracy">—</b><span>今日正确率</span></div>
+        <div class="metric"><b id="sLearned">0</b><span>已学词数</span></div>
+        <div class="metric"><b id="sDue">0</b><span>待复习</span></div>
+        <div class="metric"><b id="sForecast">—</b><span>未来 7 天</span></div>
+      </div>
+
+      <div class="panel">
+        <h3>生词本（自己收的词）</h3>
+        <div id="wordBook" class="wordbook"></div>
+      </div>
+
+      <div class="panel">
+        <h3>数据与内容</h3>
+        <div class="row gap wrap">
+          <button class="btn" id="btnExport">导出学习记录</button>
+          <button class="btn" id="btnImport">导入学习记录</button>
+          <input type="file" id="fileImport" accept="application/json" hidden />
+          <button class="btn" id="btnImportWords">导入词表（CSV/TSV）</button>
+          <input type="file" id="fileWords" accept=".csv,.tsv,.txt" hidden />
+          <button class="btn danger" id="btnReset">清空全部数据</button>
+        </div>
+        <p class="muted small" id="contentSummary"></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- 点词弹层 -->
+  <div class="popover hidden" id="wordPop">
+    <div class="pop-head">
+      <span class="pop-word" id="wpWord"></span>
+      <button class="icon-btn small" id="wpSpeak" title="朗读">🔊</button>
+      <button class="icon-btn small" id="wpClose" title="关闭">×</button>
+    </div>
+    <div class="pop-kana" id="wpKana"></div>
+    <div class="pop-zh" id="wpZh"></div>
+    <div class="pop-pos" id="wpPos"></div>
+    <div class="pop-ex" id="wpEx"></div>
+    <div class="pop-grammar" id="wpGrammar"></div>
+    <div class="pop-actions" id="wpActions"></div>
+  </div>
+
+  <!-- 课文编辑器 -->
+  <div class="modal hidden" id="editorModal">
+    <div class="modal-card wide">
+      <h3 id="edTitle">新建课文</h3>
+      <label class="field"><span>标题</span><input id="edName" class="input" placeholder="例：私の一日" /></label>
+      <label class="field"><span>日文（每行一句）</span><textarea id="edLines" class="textarea" rows="7" placeholder="私は毎朝六時に起きます。&#10;朝ご飯を食べて、それから学校へ行きます。"></textarea></label>
+      <label class="field"><span>中文翻译（可选，整段）</span><textarea id="edZh" class="textarea" rows="3"></textarea></label>
+      <div class="row gap end">
+        <button class="btn ghost" id="edCancel">取消</button>
+        <button class="btn primary" id="edSave">保存</button>
+      </div>
+    </div>
+  </div>
+
+
+
+  <!-- 角色立绘 -->
+  <div class="modal hidden" id="charaView">
+    <div class="modal-card chara-view-card">
+      <div class="row between">
+        <h3 id="cvName"></h3>
+        <button class="btn ghost" id="cvClose">关闭</button>
+      </div>
+      <p class="muted small" id="cvTag"></p>
+      <img id="cvImg" class="chara-view-img" alt="" />
+      <p class="stage-note">官方素材，仅限个人本地使用，请勿随软件分发。</p>
+    </div>
+  </div>
+
+
+
+  <!-- 反馈 / 提需求 -->
+  <div class="modal hidden" id="fbModal">
+    <div class="modal-card wide">
+      <div class="row between">
+        <h3>反馈 / 提需求</h3>
+        <button class="btn ghost" id="fbClose">关闭</button>
+      </div>
+      <p class="muted small">写清楚三件事更容易被排期：<b>哪个页面</b> · <b>现在什么不顺</b> · <b>想变成什么样</b>。</p>
+      <div class="row gap wrap">
+        <select id="fbType" class="select">
+          <option value="feature">功能需求</option>
+          <option value="bug">问题反馈</option>
+        </select>
+        <span class="muted small" id="fbHint"></span>
+      </div>
+      <textarea id="fbText" class="textarea" rows="4" placeholder="例：速刷模式想固定从第 1 个词开始，现在每次都会跳到上次位置"></textarea>
+      <div class="row gap wrap">
+        <span id="fbServer" class="muted small">服务器：检测中…</span>
+        <label class="switch"><input type="checkbox" id="fbSend" /> 同时提交到服务器</label>
+      </div>
+      <div class="row gap wrap">
+        <button class="btn primary" id="fbSubmit">提交并评估</button>
+        <button class="btn ghost" id="fbHistory">历史记录</button>
+      </div>
+      <div class="fb-result hidden" id="fbResult"></div>
+    </div>
+  </div>
+
+  <!-- 查词 -->
+  <div class="modal hidden" id="dictModal">
+    <div class="modal-card wide">
+      <div class="row between">
+        <h3>查词</h3>
+        <button class="btn ghost" id="dictClose">关闭</button>
+      </div>
+      <div class="row gap">
+        <input id="dictInput" class="input" placeholder="汉字 / 假名 / 中文 / 罗马字都能搜，例如：学生、がくせい、学习、gakusei" />
+      </div>
+      <div class="dict-results" id="dictResults"></div>
+      <div class="dict-detail hidden" id="dictDetail"></div>
+    </div>
+  </div>
+
+  <!-- 故事生成 -->
+  <div class="modal hidden" id="storyModal">
+    <div class="modal-card wide">
+      <h3>用背过的词编故事</h3>
+      <p class="muted small">按记忆曲线挑词：到期 ＞ 记忆弱的 ＞ 复习中 ＞ 新词。每篇覆盖所选词，重点词会出现两次。</p>
+      <div class="row gap wrap">
+        <label class="field inline"><span>主题</span><select id="stTheme" class="select"></select></label>
+        <label class="field inline"><span>用词数</span><select id="stCount" class="select">
+          <option value="8">8 词</option><option value="10" selected>10 词</option>
+          <option value="12">12 词</option><option value="16">16 词</option>
+        </select></label>
+        <label class="switch"><input type="checkbox" id="stZh" checked /> 中文对照</label>
+        <label class="switch"><input type="checkbox" id="stAI" /> 用 AI 写</label>
+      </div>
+      <p class="muted small" id="stHint"></p>
+      <div class="row gap">
+        <button class="btn primary" id="stGen">生成</button>
+        <button class="btn" id="stReroll">换一篇</button>
+      </div>
+
+      <div class="story-preview hidden" id="stPreview">
+        <div class="story-title" id="stTitle"></div>
+        <div class="muted small" id="stCoverage"></div>
+        <textarea id="stText" class="textarea" rows="12"></textarea>
+        <div class="row gap wrap">
+          <button class="btn primary" id="stSave">保存为课文</button>
+          <button class="btn" id="stLike">👍 喜欢</button>
+          <button class="btn" id="stDislike">👎 不喜欢</button>
+        </div>
+        <div class="row gap wrap hidden" id="stReasons">
+          <span class="muted small">哪里不好？</span>
+          <button class="chip-reason" data-reason="主题不感兴趣">主题不感兴趣</button>
+          <button class="chip-reason" data-reason="太难">太难</button>
+          <button class="chip-reason" data-reason="太简单">太简单</button>
+          <button class="chip-reason" data-reason="词没用到">词没用到</button>
+          <button class="chip-reason" data-reason="句子不自然">句子不自然</button>
+        </div>
+      </div>
+
+      <div class="row gap end">
+        <button class="btn ghost" id="stClose">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 粘贴导入 -->
+  <div class="modal hidden" id="importModal">
+    <div class="modal-card wide">
+      <h3>粘贴日语文章</h3>
+      <p class="muted small">直接粘一整段，程序会按「。！？」自动切句。每句都能点词查义、看语法解释。</p>
+      <label class="field"><span>标题</span><input id="imName" class="input" placeholder="例：天気予報の話" /></label>
+      <label class="field"><span>日语正文</span><textarea id="imText" class="textarea" rows="9" placeholder="今日はいい天気ですね。明日は雨が降るそうです。"></textarea></label>
+      <label class="field"><span>中文翻译（可选，整段粘贴；行数与句子一致时会逐句对齐）</span><textarea id="imZh" class="textarea" rows="3"></textarea></label>
+      <div class="row between">
+        <span class="muted small" id="imPreview">—</span>
+        <button class="btn ghost" id="imSplit">重新切句</button>
+      </div>
+      <div class="row gap end">
+        <button class="btn ghost" id="imCancel">取消</button>
+        <button class="btn primary" id="imSave">导入并开始背</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 设置 -->
+  <div class="modal hidden" id="settingsModal">
+    <div class="modal-card">
+      <h3>设置</h3>
+      <label class="field"><span>每天新词上限</span><input type="number" id="setNewPerDay" min="0" max="80" step="1" /></label>
+      <label class="field"><span>每次学习/复习的数量上限</span><input type="number" id="setBatch" min="5" max="200" step="5" /></label>
+      <label class="field"><span>每天新学语法上限</span><input type="number" id="setGrammarPerDay" min="0" max="50" step="1" /></label>
+      <label class="field"><span>朗读语速（0.5 – 1.5）</span><input type="range" id="setRate" min="0.5" max="1.5" step="0.1" /></label>
+      <label class="field"><span>朗读音色</span><select id="setVoice" class="select wide"></select></label>
+
+      <div class="divider"></div>
+      <h4 class="h4">AI 语义判分（可选）</h4>
+      <p class="muted small">「见日语写中文」默认用本地同义词/相似度判定。想更宽松可以填一个 OpenAI 兼容接口，答错时再问一次模型。</p>
+      <label class="switch"><input type="checkbox" id="setAiOn" /> 启用 AI 判分</label>
+      <label class="field"><span>接口地址</span><input id="setAiEndpoint" class="input" placeholder="https://api.example.com/v1/chat/completions" /></label>
+      <label class="field"><span>模型</span><input id="setAiModel" class="input" placeholder="gpt-4o-mini" /></label>
+      <label class="field"><span>API Key（只存本机）</span><input id="setAiKey" class="input" type="password" placeholder="sk-..." /></label>
+      <label class="field"><span>语音识别接口（可选，OpenAI 兼容 /audio/transcriptions）</span><input id="setAsrEndpoint" class="input" placeholder="https://api.example.com/v1/audio/transcriptions" /></label>
+      <label class="field"><span>识别模型</span><input id="setAsrModel" class="input" placeholder="whisper-1" /></label>
+      <label class="field"><span>AI 音色接口（可选，OpenAI 兼容 /audio/speech）</span><input id="setTtsEndpoint" class="input" placeholder="https://api.example.com/v1/audio/speech" /></label>
+      <label class="field"><span>音色模型</span><input id="setTtsModel" class="input" placeholder="tts-1" /></label>
+      <label class="field"><span>Azure 发音评估 Key（可选，音素级评分）</span><input id="setAzKey" class="input" type="password" placeholder="留空则用本地节奏分析" /></label>
+      <label class="field"><span>Azure 区域</span><input id="setAzRegion" class="input" placeholder="japaneast" /></label>
+
+      <div class="divider"></div>
+      <h4 class="h4">陪学角色</h4>
+      <div class="chara-picker" id="charaPicker"></div>
+      <button class="btn ghost small" id="btnCharaReset">重置羁绊</button>
+      <p class="stage-note">角色图取自官方角色页，仅限个人本地使用，请勿随软件分发。</p>
+
+      <div class="divider"></div>
+      <h4 class="h4">故事偏好</h4>
+      <p class="muted small">赞/踩会按主题累计权重，影响之后自动选题；拉黑的主题不会再被自动选中。</p>
+      <div id="storyPrefsList" class="story-prefs"></div>
+      <button class="btn ghost" id="btnStoryReset">重置故事记忆</button>
+
+      <div class="divider"></div>
+      <h4 class="h4">需求服务器</h4>
+      <p class="muted small">填了地址后，反馈可以同时提交到服务器（需服务器开启）。留空则只用本地记录。</p>
+      <label class="field"><span>服务器地址</span><input id="setServerUrl" class="input" placeholder="http://192.168.1.10:8787 或 https://xxx.ts.net" /></label>
+      <label class="field"><span>提交令牌（服务器设了 JP_TOKEN 才需要）</span><input id="setServerToken" class="input" type="password" placeholder="可留空" /></label>
+
+      <h4 class="h4">版本与更新</h4>
+      <p class="muted small">当前版本 <b id="verNow">-</b> · 更新检查：一天 3 次（也可手动点）</p>
+      <div class="row gap wrap">
+        <button class="btn" id="btnCheckUpdate">检测更新</button>
+        <button class="btn primary hidden" id="btnApplyUpdate">立即更新</button>
+        <span class="muted small" id="updHint"></span>
+      </div>
+      <div class="upd-notes muted small" id="updNotes"></div>
+
+      <div class="row gap end">
+        <button class="btn ghost" id="btnVoiceTest">试听</button>
+        <button class="btn primary" id="btnCloseSettings">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hover-tip hidden" id="hoverTip"></div>
+  <div class="toast hidden" id="toast"></div>
+</div>
+<script src="data.js"></script>
+<script src="data_jlpt.js"></script>
+<script src="data_docs.js"></script>
+<script src="data_docwords.js"></script>
+<script src="data_grammar.js"></script>
+<script src="data_grammar_extra.js"></script>
+<script src="data_grammar_related.js"></script>
+<script src="data_grammar_patterns.js"></script>
+<script src="core.js"></script>
+<script src="version.js"></script>
+<script src="speech.js"></script>
+<script src="rhythm.js"></script>
+<script src="data_listening_words.js"></script>
+<script src="data_chars.js"></script>
+<script src="feedback.js"></script>
+<script src="story.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+<script>
+  // PWA：装到主屏幕后可离线使用（file:// 下不注册）
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
+</script>
+</body>
+</html>

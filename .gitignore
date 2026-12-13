@@ -1,0 +1,18 @@
+# 运行时数据（个人学习记录，不入库）
+data/
+*.log
+
+# 从 docx 解析出来的中间文本（体积大、可重新生成）
+extract/
+
+# 一次性改动脚本（历史临时文件）
+tools/patch_*.cjs
+
+# 原始数据集（6.6MB，且许可证未声明，不入库）
+tools/notes.csv
+
+# 系统/编辑器
+.DS_Store
+Thumbs.db
+.vscode/
+node_modules/
