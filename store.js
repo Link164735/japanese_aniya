@@ -20,6 +20,7 @@
       grammarDone: [],
       userWords: [],
       userReadings: [],
+      hiddenReadings: [],
       settings: {
         newPerDay: 20,
         batchSize: 40,
@@ -57,6 +58,7 @@
       grammarDone: Array.isArray(raw.grammarDone) ? raw.grammarDone : [],
       userWords: Array.isArray(raw.userWords) ? raw.userWords : [],
       userReadings: Array.isArray(raw.userReadings) ? raw.userReadings : [],
+      hiddenReadings: Array.isArray(raw.hiddenReadings) ? raw.hiddenReadings : [],
       settings: Object.assign(base.settings, raw.settings || {}),
     };
     if (!Array.isArray(s.settings.levels) || !s.settings.levels.length) s.settings.levels = [5, 4, 3, 2, 1];
@@ -222,10 +224,36 @@
     return m;
   }
 
-  function readingsAll() {
+  function allReadings() {
     return Data.readings
       .concat(root.JPDocReadings || [])
       .concat(state.userReadings.map((r) => Object.assign({ custom: true }, r)));
+  }
+
+  function isHidden(id) {
+    return (state.hiddenReadings || []).indexOf(id) >= 0;
+  }
+
+  // 列表用：过滤掉被隐藏的
+  function readingsAll() {
+    return allReadings().filter((r) => !isHidden(r.id));
+  }
+
+  // 隐藏 / 恢复内置文章（自建文章直接删除即可）
+  function hideReading(id) {
+    if (!Array.isArray(state.hiddenReadings)) state.hiddenReadings = [];
+    if (!isHidden(id)) state.hiddenReadings.push(id);
+    save();
+  }
+
+  function unhideReading(id) {
+    state.hiddenReadings = (state.hiddenReadings || []).filter((x) => x !== id);
+    save();
+  }
+
+  function hiddenReadings() {
+    const set = new Set(state.hiddenReadings || []);
+    return allReadings().filter((r) => set.has(r.id));
   }
 
   /* ---------- 自建内容 ---------- */
@@ -706,7 +734,7 @@
     load, save,
     get state() { return state; },
     set state(v) { state = merge(v); },
-    wordBank, vocabInLevels, byId, dict, readingsAll, levelCounts,
+    wordBank, vocabInLevels, byId, dict, readingsAll, allReadings, hideReading, unhideReading, hiddenReadings, isHidden, levelCounts,
     grammarAll, grammarInLevels, grammarSummary, gradeGrammar, grammarLevelCounts, grammarRelated,
     charaState, charaBump, charaReset,
     addFeedback, listFeedback,

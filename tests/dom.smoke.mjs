@@ -1,4 +1,4 @@
-﻿/* 用最小 DOM 桩跑 app.js：初始化 + 各背诵模式 + 阅读点词 + 自建课文 + 听力 */
+/* 用最小 DOM 桩跑 app.js：初始化 + 各背诵模式 + 阅读点词 + 自建课文 + 听力 */
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -882,6 +882,35 @@ test("更新：检测到新版本会出现「立即更新」", async () => {
   assert.equal($id("btnApplyUpdate").classList.contains("hidden"), false, "应显示立即更新");
   assert.match($id("updHint").textContent, /9\.9\.9/);
   assert.ok($id("updNotes").children.length >= 1, "应渲染更新说明");
+});
+
+test("阅读：内置课文也能管理（隐藏 / 恢复）", () => {
+  boot();
+  const builtin = S.allReadings().find((r) => !r.custom);
+  assert.ok(builtin, "应有内置课文");
+  const countBefore = S.readingsAll().length;
+
+  collections.get(".tab").find((t) => t.dataset.tab === "reading").onclick();
+  $id("btnManageReading").onclick();
+
+  const row = $id("manageList").children.find((c) => String(c.innerHTML).includes(builtin.title));
+  assert.ok(row, "管理列表应包含内置课文：" + builtin.title);
+  const hideBtn = row.children.find((c) => c.textContent === "隐藏");
+  assert.ok(hideBtn, "内置课文应有「隐藏」按钮");
+
+  hideBtn.onclick({ stopPropagation() {} });
+  assert.equal(S.readingsAll().length, countBefore - 1, "隐藏后列表应少一篇");
+  assert.equal(S.isHidden(builtin.id), true);
+
+  // 管理弹窗里应出现「已隐藏」分组和恢复按钮
+  const restoreRow = $id("manageList").children.find(
+    (c) => String(c.innerHTML).includes(builtin.title) && c.children.some((x) => x.textContent === "恢复")
+  );
+  assert.ok(restoreRow, "应能找回已隐藏的课文");
+  const restoreBtn = restoreRow.children.find((c) => c.textContent === "恢复");
+  restoreBtn.onclick({ stopPropagation() {} });
+  assert.equal(S.readingsAll().length, countBefore, "恢复后列表应还原");
+  assert.equal(S.isHidden(builtin.id), false);
 });
 
 test("阅读：工具栏「管理课文」能列出自建文章并删除", () => {

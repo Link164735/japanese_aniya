@@ -656,7 +656,11 @@
     const rv = $("#rStoryReview");
     if (rv) rv.hidden = !r.story;
     const rd = $("#rDelete");
-    if (rd) rd.classList.toggle("hidden", !r.custom);
+    if (rd) {
+      rd.classList.remove("hidden");
+      rd.textContent = r.custom ? "删除这篇" : "隐藏这篇";
+      rd.classList.toggle("danger", !!r.custom);
+    }
     $("#rMeta").textContent = `${r.level || "自建"} · ${r.lines.length} 句${r.custom ? " · 我的课文" : ""}`;
     $("#rFurigana").checked = !!st().settings.furigana;
     $("#rRecite").checked = false;
@@ -2122,36 +2126,73 @@
     return true;
   }
 
+  function readingRow(r, action) {
+    const row = document.createElement("div");
+    row.className = "item";
+    row.style.position = "relative";
+    const tag = r.custom ? "我的" : "内置";
+    row.innerHTML = '<h4>' + esc(r.title) + ' <span class="tag">' + tag + '</span></h4>' +
+      '<div class="meta">' + (r.level || "自建") + " · " + (r.lines || []).length + " 句</div>";
+    const btn = document.createElement("button");
+    btn.className = "btn ghost small del-reading" + (action === "delete" ? " danger" : "");
+    btn.textContent = action === "delete" ? "删除" : action === "hide" ? "隐藏" : "恢复";
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      if (action === "delete") {
+        deleteReadingById(r.id, r.title);
+      } else if (action === "hide") {
+        const ok = typeof confirm === "function" ? confirm("隐藏《" + r.title + "》？\n隐藏后列表里不再显示，可以随时恢复。") : true;
+        if (!ok) return;
+        S.hideReading(r.id);
+        renderReadingList();
+        renderManageList();
+        toast("已隐藏《" + r.title + "》，可在「已隐藏」里恢复");
+      } else {
+        S.unhideReading(r.id);
+        renderReadingList();
+        renderManageList();
+        toast("已恢复《" + r.title + "》");
+      }
+    };
+    row.appendChild(btn);
+    row.onclick = () => {
+      $("#manageModal").classList.add("hidden");
+      const fresh = S.readingsAll().find((x) => x.id === r.id);
+      if (fresh) openReading(fresh);
+    };
+    return row;
+  }
+
   function renderManageList() {
     const box = $("#manageList");
     if (!box) return;
     box.innerHTML = "";
-    const mine = S.listMyReadings ? S.listMyReadings() : (st().userReadings || []);
-    if (!mine.length) {
-      box.innerHTML = '<p class="muted small">还没有自建课文。点「新建课文」或「粘贴导入」建一篇。</p>';
-      return;
+
+    const all = S.allReadings();
+    const hidden = S.hiddenReadings();
+    const visible = all.filter((r) => !S.isHidden(r.id));
+
+    const h1 = document.createElement("p");
+    h1.className = "muted small";
+    h1.textContent = "全部课文（" + visible.length + "）";
+    box.appendChild(h1);
+
+    if (!visible.length) {
+      const p = document.createElement("p");
+      p.className = "muted small";
+      p.textContent = "没有课文了。";
+      box.appendChild(p);
     }
-    mine.forEach((r) => {
-      const row = document.createElement("div");
-      row.className = "item";
-      row.style.position = "relative";
-      row.innerHTML = '<h4>' + esc(r.title) + '</h4><div class="meta">' +
-        (r.level || "自建") + " · " + (r.lines || []).length + " 句</div>";
-      const del = document.createElement("button");
-      del.className = "btn ghost danger small del-reading";
-      del.textContent = "删除";
-      del.onclick = (e) => {
-        e.stopPropagation();
-        deleteReadingById(r.id, r.title);
-      };
-      row.appendChild(del);
-      row.onclick = () => {
-        $("#manageModal").classList.add("hidden");
-        const fresh = S.readingsAll().find((x) => x.id === r.id);
-        if (fresh) openReading(fresh);
-      };
-      box.appendChild(row);
-    });
+    visible.forEach((r) => box.appendChild(readingRow(r, r.custom ? "delete" : "hide")));
+
+    if (hidden.length) {
+      const h2 = document.createElement("p");
+      h2.className = "muted small";
+      h2.style.marginTop = "14px";
+      h2.textContent = "已隐藏（" + hidden.length + "）";
+      box.appendChild(h2);
+      hidden.forEach((r) => box.appendChild(readingRow(r, "restore")));
+    }
   }
 
   function openManage() {
@@ -2964,8 +3005,14 @@
     $("#rBack").onclick = renderReadingList;
     $("#rDelete").onclick = () => {
       const r = currentReading;
-      if (!r || !r.custom) { toast("内置文章不能删除"); return; }
-      deleteReadingById(r.id, r.title);
+      if (!r) return;
+      if (r.custom) { deleteReadingById(r.id, r.title); return; }
+      const ok = typeof confirm === "function" ? confirm("隐藏《" + r.title + "》？\n隐藏后列表里不再显示，可在「管理课文 → 已隐藏」里恢复。") : true;
+      if (!ok) return;
+      S.hideReading(r.id);
+      currentReading = null;
+      renderReadingList();
+      toast("已隐藏《" + r.title + "》");
     };
     $("#rEdit").onclick = () => currentReading && currentReading.custom && openEditor(currentReading);
     $("#rStoryReview").onclick = () => {
