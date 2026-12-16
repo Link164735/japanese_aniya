@@ -505,6 +505,15 @@ test("点活用形（あった）会显示原形和释义", () => {
   assert.ok($id("wpKana").textContent.length > 0, "应显示读音");
 });
 
+test("补助动词不被拆开：続けていくつもり", () => {
+  boot();
+  const dict = S.dict();
+  const seg = (s) => C.segment(s, dict).map((t) => t.text);
+  assert.ok(dict.has("いく") && dict.has("つもり"), "词库应有 いく / つもり");
+  assert.deepEqual(seg("日本語を続けていくつもりです。"), ["日本語", "を", "続けて", "いく", "つもり", "です", "。"]);
+  assert.ok(seg("本を読んでおくつもりです。").includes("おく"), "ておく 的 おく 应整词");
+});
+
 test("复合助词不被拆开：ので/のに/のは/のが", () => {
   boot();
   const dict = S.dict();

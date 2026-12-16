@@ -1,4 +1,4 @@
-﻿import test from "node:test";
+import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
@@ -72,6 +72,21 @@ test("分词：已知词命中，未知片段聚合成一个 token", () => {
   assert.equal(toks.map((t) => t.text).join(""), "私は学生です。", "不能丢字");
   assert.ok(toks.some((t) => t.text === "学生" && t.known));
   assert.ok(toks.some((t) => !t.known), "标点/未知字符应保留为未知 token");
+});
+
+test("分词：DP 全局最优——「ていくつもり」不拆成「いくつ｜も｜り」", () => {
+  const dict = new Map([
+    ["続ける", { w: "続ける", k: "つづける" }],
+    ["いく", { w: "いく", k: "いく" }],
+    ["いくつ", { w: "いくつ", k: "いくつ" }],
+    ["つもり", { w: "つもり", k: "つもり" }],
+    ["も", { w: "も", k: "も" }],
+    ["です", { w: "です", k: "です" }],
+  ]);
+  const texts = C.segment("続けていくつもりです。", dict).map((t) => t.text);
+  assert.deepEqual(texts.slice(0, 4), ["続けて", "いく", "つもり", "です"], texts.join("|"));
+  const howMany = C.segment("いくつですか", dict).map((t) => t.text);
+  assert.equal(howMany[0], "いくつ", "「いくつ（几个）」本身不应被拆开：" + howMany.join("|"));
 });
 
 test("振假名只给含汉字的已知词加注", () => {

@@ -541,29 +541,47 @@
   }
 
   function segment(text, dict) {
-    const out = [];
-    let i = 0;
+    const n = text.length;
+    if (!n) return [];
     const maxLen = 9;
-    while (i < text.length) {
-      let hit = null;
-      for (let len = Math.min(maxLen, text.length - i); len >= 1; len--) {
+    const UNKNOWN_COST = 2; // 每个未收录字/假名的代价
+    const TOKEN_COST = 1;   // 每个已知词的代价（词越少越好）
+    // 用 DP 求全局最优切分，而不是“从前往后取最长词”：
+    // 「続けていくつもり」若贪心会切成 続けて | いくつ | も | り，
+    // 因为词库里有「いくつ」；DP 会选 続けて | いく | つもり（未收录字更少）。
+    const cost = new Array(n + 1).fill(Infinity);
+    const pick = new Array(n).fill(null);
+    cost[n] = 0;
+    for (let i = n - 1; i >= 0; i--) {
+      cost[i] = UNKNOWN_COST + cost[i + 1];
+      for (let len = Math.min(maxLen, n - i); len >= 1; len--) {
         const cand = text.slice(i, i + len);
+        let token = null;
         if (dict.has(cand)) {
-          hit = { text: cand, entry: dict.get(cand), known: true, start: i };
-          i += len;
-          break;
-        }
-        if (len >= 2) {
+          token = { text: cand, entry: dict.get(cand), known: true, start: i };
+        } else if (len >= 2 && /[\u3040-\u30ff]$/.test(cand)) {
+          // 只有以假名结尾的候选才可能是活用形，省掉大量无用的 deinflect
           const inf = deinflect(cand, dict);
           if (inf && inf.form) {
-            hit = { text: cand, entry: inf.entry, known: true, start: i, base: inf.base, form: inf.form, inflated: true };
-            i += len;
-            break;
+            token = { text: cand, entry: inf.entry, known: true, start: i, base: inf.base, form: inf.form, inflated: true };
           }
         }
+        if (!token) continue;
+        const c = TOKEN_COST + cost[i + len];
+        // 严格小于才替换：len 从大到小遍历，同分时保留更长的词
+        if (c < cost[i]) {
+          cost[i] = c;
+          pick[i] = token;
+        }
       }
-      if (hit) {
-        out.push(hit);
+    }
+    const out = [];
+    let i = 0;
+    while (i < n) {
+      const tok = pick[i];
+      if (tok) {
+        out.push(tok);
+        i += tok.text.length;
         continue;
       }
       const ch = text[i];
