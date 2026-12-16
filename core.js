@@ -467,7 +467,7 @@
     const strip = (suf) => (s.endsWith(suf) ? s.slice(0, -suf.length) : null);
 
     // ます形
-    for (const [suf, form] of [["ませんでした", "ませんでした形"], ["ません", "ません形"], ["ました", "ました形"], ["ます", "ます形"]]) {
+    for (const [suf, form] of [["ませんでした", "ませんでした形"], ["ません", "ません形"], ["ました", "ました形"], ["ましょう", "ましょう形"], ["ます", "ます形"]]) {
       const stem = strip(suf);
       if (stem) withStem(stem, "る", form).forEach((x) => push(x.base, x.form));
     }
@@ -475,6 +475,10 @@
     for (const [suf, form] of [["なかった", "なかった形"], ["なくて", "なくて形"], ["ない", "ない形"]]) {
       const stem = strip(suf);
       if (stem) withStem(stem, "る", form).forEach((x) => push(x.base, x.form));
+    }
+    // 条件形「〜なければ」：行かなければ → 行かない → 行く；高くなければ → 高くない → 高い
+    if (s.endsWith("ければ")) {
+      for (const c of inflCandidates(s.slice(0, -3) + "い")) push(c.base, "ければ形");
     }
     // い形容词
     for (const [suf, form] of [["かった", "かった形"], ["くない", "くない形"]]) {

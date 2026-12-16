@@ -505,6 +505,15 @@ test("点活用形（あった）会显示原形和释义", () => {
   assert.ok($id("wpKana").textContent.length > 0, "应显示读音");
 });
 
+test("分词与活用：ください / ければ / かもしれません", () => {
+  boot();
+  const dict = S.dict();
+  const seg = (s) => C.segment(s, dict).map((t) => t.text);
+  assert.deepEqual(seg("ちょっと待ってください。"), ["ちょっと", "待って", "ください", "。"]);
+  assert.deepEqual(seg("行かなければなりません。"), ["行かなければ", "なりません", "。"]);
+  assert.deepEqual(seg("雨が降るかもしれません。"), ["雨", "が", "降る", "かもしれません", "。"]);
+});
+
 test("补助动词不被拆开：続けていくつもり", () => {
   boot();
   const dict = S.dict();

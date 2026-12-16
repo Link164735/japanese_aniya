@@ -1,5 +1,5 @@
 /* 离线缓存：装到主屏幕后断网也能用 */
-const VERSION = "jp-tutor-v3";
+const VERSION = "jp-tutor-v4";
 const ASSETS = [
   "./",
   "./index.html",

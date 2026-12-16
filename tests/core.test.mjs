@@ -174,6 +174,19 @@ test("逐句语法：中文逗号「，」等标点也能识别句型", () => {
   assert.ok(ids("昨日は雨だった").includes("p_ta_plain"), "无句末标点时也应识别过去");
 });
 
+test("句型误判：とても≠ても、しかし/仕方≠しか〜ない、あたらしい≠たら", () => {
+  const pats = globalThis.JPGrammarPatterns;
+  const ids = (s) => C.analyzeSentence(s, new Map(), pats).patterns.map((p) => p.id);
+  assert.ok(!ids("とても寒いです。").includes("p_temo"), "とても 不应识别为 〜ても");
+  assert.ok(ids("雨が降っても行きます。").includes("p_temo"), "〜ても 应正常识别");
+  assert.ok(!ids("しかし、時間がありません。").includes("p_shika"), "しかし 不应识别为 しか〜ない");
+  assert.ok(!ids("仕方がない。").includes("p_shika"), "仕方 不应识别为 しか〜ない");
+  assert.ok(ids("百円しかありません。").includes("p_shika"), "しか〜ない 应正常识别");
+  assert.ok(ids("彼しかいない。").includes("p_shika"), "彼しかいない 应正常识别");
+  assert.ok(!ids("あたらしい本です。").includes("p_tara"), "あたらしい 不应识别为 たら");
+  assert.ok(ids("行ったら、教えてください。").includes("p_tara"), "たら 应正常识别");
+});
+
 test("句型规则库：正则都能编译且不重复 id", () => {
   const pats = globalThis.JPGrammarPatterns;
   const ids = new Set();

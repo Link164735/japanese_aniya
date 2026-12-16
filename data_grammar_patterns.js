@@ -30,10 +30,10 @@
     { id: "p_yotei", name: "〜予定だ", re: /予定(だ|です)/, explain: "表示预定、计划。", level: "N4" },
 
     // ---- 条件 / 让步 / 原因 ----
-    { id: "p_tara", name: "〜たら", re: /(だったら|たら)/, explain: "表示假定条件：「如果……的话」。", level: "N4" },
+    { id: "p_tara", name: "〜たら", re: /(?:^|[^あもや])たら/, explain: "表示假定条件：「如果……的话」。", level: "N4" },
     { id: "p_ba", name: "〜ば", re: /(れば|けば|せば|えば)/, explain: "表示假定条件，常用于「〜ばいい」「〜ば〜ほど」。", level: "N4" },
     { id: "p_nara", name: "〜なら", re: /なら/, explain: "承接对方话题提出条件或建议：「如果是……的话」。", level: "N4" },
-    { id: "p_temo", name: "〜ても", re: /ても/, explain: "表示让步：「即使……也……」。", level: "N4" },
+    { id: "p_temo", name: "〜ても", re: /(?:^|[^と])ても/, explain: "表示让步：「即使……也……」。", level: "N4" },
     { id: "p_node", name: "〜ので", re: /ので/, explain: "表示原因，语气比「から」客观、委婉。", level: "N4" },
     { id: "p_kara", name: "〜から（原因）", re: /から(?:[、。！？!?，,]|\s|$)/, explain: "表示原因、理由（也可表示起点，按位置判断）。", level: "N5" },
     { id: "p_tame", name: "〜ため（に）", re: /ため(に|の)?/, explain: "表示目的（为了）或原因（因为），书面语。", level: "N3" },
@@ -63,7 +63,7 @@
     // ---- 并列 / 列举 / 程度 ----
     { id: "p_nagara", name: "〜ながら", re: /ながら/, explain: "表示两个动作同时进行：「一边……一边……」。", level: "N4" },
     { id: "p_tari", name: "〜たり〜たり", re: /たり.*たり|たり(する|します)/, explain: "列举若干代表性动作。", level: "N4" },
-    { id: "p_shika", name: "〜しか〜ない", re: /しか.*(ない|ません)/, explain: "「只有……」，必须与否定呼应。", level: "N4" },
+    { id: "p_shika", name: "〜しか〜ない", re: /しか(?!し|も|た|く|け|る|め|が|を|に|は|の|と|や|へ).*(ない|ません)/, explain: "「只有……」，必须与否定呼应。", level: "N4" },
     { id: "p_hodo", name: "〜ほど", re: /ほど/, explain: "表示程度：「到……的地步」。", level: "N3" },
     { id: "p_bakari", name: "〜ばかり", re: /ばかり/, explain: "表示「光是、净是」或「刚刚」。", level: "N3" },
     { id: "p_sugiru", name: "〜すぎる", re: /すぎ(る|ます|た)/, explain: "表示程度过分：「太……」。", level: "N4" },
