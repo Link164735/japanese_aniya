@@ -1,5 +1,5 @@
 /* 离线缓存：装到主屏幕后断网也能用 */
-const VERSION = "jp-tutor-v5";
+const VERSION = "jp-tutor-kuro-v1";
 const ASSETS = [
   "./",
   "./index.html",
@@ -23,6 +23,20 @@ const ASSETS = [
   "./data_docwords.js",
   "./data_listening_words.js",
   "./data_chars.js",
+  "./kuromoji-bridge.js",
+  "./vendor/kuromoji/kuromoji.js",
+  "./vendor/kuromoji/dict/base.dat.gz",
+  "./vendor/kuromoji/dict/cc.dat.gz",
+  "./vendor/kuromoji/dict/check.dat.gz",
+  "./vendor/kuromoji/dict/tid.dat.gz",
+  "./vendor/kuromoji/dict/tid_map.dat.gz",
+  "./vendor/kuromoji/dict/tid_pos.dat.gz",
+  "./vendor/kuromoji/dict/unk.dat.gz",
+  "./vendor/kuromoji/dict/unk_char.dat.gz",
+  "./vendor/kuromoji/dict/unk_compat.dat.gz",
+  "./vendor/kuromoji/dict/unk_invoke.dat.gz",
+  "./vendor/kuromoji/dict/unk_map.dat.gz",
+  "./vendor/kuromoji/dict/unk_pos.dat.gz",
   "./manifest.webmanifest",
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",

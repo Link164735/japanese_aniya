@@ -714,6 +714,12 @@
     return false;
   }
 
+  // Kuromoji 版可选钩子：注入形态素分析器后，用词性判定部分句型
+  let morphTokenizer = null;
+  function setMorphTokenizer(fn) {
+    morphTokenizer = typeof fn === "function" ? fn : null;
+  }
+
   // 分析一句话：分词 + 助词 + 谓语形态 + 句型
   function analyzeSentence(sentence, dict, patterns) {
     const text = String(sentence || "");
@@ -721,6 +727,11 @@
     // 全角句点「．」按「。」处理。避免「〜から，…」「安いし，おいしいし」这类
     // 带中文逗号的短句匹配不到需要读点边界的句型。
     const matchText = text.replace(/[，,]/g, "、").replace(/．/g, "。");
+    // Kuromoji 版：加载了 kuromoji.js 时，用它的词性/活用形做几项关键判定
+    let morph = null;
+    if (morphTokenizer) {
+      try { morph = morphTokenizer(text); } catch (e) { morph = null; }
+    }
     const toks = segment(text, dict);
     // 助词按字符扫描（分词词表未必收录助词），长助词优先
     const LONG = ["くらい", "ぐらい", "から", "まで", "より", "だけ", "しか", "ほど", "など"];
@@ -776,13 +787,43 @@
     }
 
     const hits = [];
+    const hasMorph = Array.isArray(morph) && morph.length > 0;
     for (const p of patterns || []) {
       try {
         let matched;
-        // 「れる／られる」「せる／させる」要靠词典区分补助动词和动词词干
-        if (p.id === "p_reru") matched = hasAuxReru(matchText, dict);
-        else if (p.id === "p_seru") matched = hasAuxSeru(matchText, dict);
-        else matched = p.re.test(matchText);
+        if (p.id === "p_reru") {
+          // Kuromoji：只有「れる／られる」被分析成 動詞・接尾 才算补助动词；
+          // 再并上词典判定，保留 取れます（五段可能）这类 IPADIC 视为独立动词的可能形
+          matched = hasMorph
+            ? morph.some((t) => t.pos === "動詞" && t.pos_detail_1 === "接尾" && (t.basic_form === "れる" || t.basic_form === "られる")) ||
+              (dict && dict.size ? hasAuxReru(matchText, dict) : false)
+            : hasAuxReru(matchText, dict);
+        } else if (p.id === "p_seru") {
+          matched = hasMorph
+            ? morph.some((t) => t.pos === "動詞" && t.pos_detail_1 === "接尾" && (t.basic_form === "せる" || t.basic_form === "させる")) ||
+              (dict && dict.size ? hasAuxSeru(matchText, dict) : false)
+            : hasAuxSeru(matchText, dict);
+        } else if (p.id === "p_temo" && hasMorph) {
+          matched = morph.some((t, i) => t.surface_form === "て" && morph[i + 1] && morph[i + 1].surface_form === "も");
+        } else if (p.id === "p_shika" && hasMorph) {
+          matched = morph.some((t) => t.surface_form === "しか" && t.pos === "助詞") && p.re.test(matchText);
+        } else if (p.id === "p_tara" && hasMorph) {
+          matched = morph.some((t) => t.surface_form === "たら" && t.pos === "助動詞");
+        } else if (p.id === "p_i_adj" && hasMorph) {
+          matched = morph.some((t) => t.pos === "形容詞");
+        } else if (p.id === "p_rashii" && hasMorph) {
+          matched = morph.some((t) => t.surface_form === "らしい" && t.pos === "助動詞");
+        } else if (p.id === "p_tari" && hasMorph) {
+          matched = morph.some((t) => (t.surface_form === "たり" || t.surface_form === "だり") && t.pos === "助詞");
+        } else if (p.id === "p_souda_you" && hasMorph) {
+          // 「そうだ」样态：そう 被分析为 名詞・接尾
+          matched = morph.some((t) => t.surface_form === "そう" && t.pos === "名詞" && t.pos_detail_1 === "接尾");
+        } else if (p.id === "p_souda_den" && hasMorph) {
+          // 「そうだ」传闻：そう 被分析为 名詞・特殊
+          matched = morph.some((t) => t.surface_form === "そう" && t.pos === "名詞" && t.pos_detail_1 === "特殊");
+        } else {
+          matched = p.re.test(matchText);
+        }
         if (matched) hits.push({ id: p.id, name: p.name, explain: p.explain, level: p.level });
       } catch (e) { /* 忽略坏正则 */ }
     }
@@ -811,7 +852,7 @@
     checkDictation, checkSpelling, matchMeaning,
     normalizeZh, canonicalZh, bigramDice, editDistance,
     newCardState, gradeCard, isDue,
-    segment, toFurigana, splitSentences, analyzeSentence, PARTICLE_ROLES,
+    segment, toFurigana, splitSentences, analyzeSentence, PARTICLE_ROLES, setMorphTokenizer,
     deinflect, inflCandidates, searchVocab, scoreField,
     shuffle, todayKey,
   };

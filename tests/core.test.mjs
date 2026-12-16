@@ -200,6 +200,52 @@ test("句型误判：とても≠ても、しかし/仕方≠しか〜ない、�
   assert.ok(ids("行ったら、教えてください。").includes("p_tara"), "たら 应正常识别");
 });
 
+test("kuromoji 钩子：用词性判定 れる/せる/とても/しかし/たら/い形容词", () => {
+  const pats = globalThis.JPGrammarPatterns;
+  const tok = (surface_form, pos, pos_detail_1, basic_form) => ({ surface_form, pos, pos_detail_1: pos_detail_1 || "*", basic_form: basic_form || surface_form });
+  let tokens = [];
+  C.setMorphTokenizer(() => tokens);
+  const ids = (s) => C.analyzeSentence(s, new Map(), pats).patterns.map((p) => p.id);
+  tokens = [tok("忘れ", "動詞", "自立", "忘れる"), tok("ます", "助動詞", "*", "ます")];
+  assert.ok(!ids("忘れます。").includes("p_reru"), "忘れます 不应识别为 〜れる");
+  tokens = [tok("書か", "動詞", "自立", "書く"), tok("れ", "動詞", "接尾", "れる"), tok("ます", "助動詞", "*", "ます")];
+  assert.ok(ids("書かれます。").includes("p_reru"), "書かれます 应识别为 〜れる");
+  tokens = [tok("見せ", "動詞", "自立", "見せる"), tok("ます", "助動詞", "*", "ます")];
+  assert.ok(!ids("見せます。").includes("p_seru"), "見せます 不应识别为使役");
+  tokens = [tok("走ら", "動詞", "自立", "走る"), tok("せ", "動詞", "接尾", "せる"), tok("ます", "助動詞", "*", "ます")];
+  assert.ok(ids("走らせます。").includes("p_seru"), "走らせます 应识别为使役");
+  tokens = [tok("とても", "副詞", "*", "とても"), tok("寒い", "形容詞", "自立", "寒い")];
+  assert.ok(!ids("とても寒いです。").includes("p_temo"), "とても 不应识别为 〜ても");
+  tokens = [tok("降っ", "動詞", "自立", "降る"), tok("て", "助詞", "接続助詞", "て"), tok("も", "助詞", "係助詞", "も")];
+  assert.ok(ids("降っても行きます。").includes("p_temo"), "て+も 应识别为 〜ても");
+  tokens = [tok("しかし", "接続詞", "*", "しかし"), tok("あり", "動詞", "自立", "ある"), tok("ませ", "助動詞", "*", "ます"), tok("ん", "助動詞", "*", "ない")];
+  assert.ok(!ids("しかし、時間がありません。").includes("p_shika"), "しかし 不应识别为 しか〜ない");
+  tokens = [tok("あたらしい", "形容詞", "自立", "あたらしい"), tok("本", "名詞", "一般", "本")];
+  assert.ok(!ids("あたらしい本です。").includes("p_tara"), "あたらしい 不应识别为 たら");
+  tokens = [tok("行っ", "動詞", "自立", "行く"), tok("たら", "助動詞", "仮定形", "た")];
+  assert.ok(ids("行ったら、教えてください。").includes("p_tara"), "たら 应识别为 〜たら");
+  tokens = [tok("待っ", "動詞", "自立", "待つ"), tok("て", "助詞", "接続助詞", "て"), tok("ください", "動詞", "非自立", "くださる")];
+  assert.ok(!ids("待ってください。").includes("p_i_adj"), "ください 不应识别为い形容词");
+  tokens = [tok("寒い", "形容詞", "自立", "寒い")];
+  assert.ok(ids("寒いです。").includes("p_i_adj"), "寒い 应识别为い形容词");
+  // らしい：あたらしい(形容詞) 不应识别；らしい(助動詞) 才是
+  tokens = [tok("あたらしい", "形容詞", "自立", "あたらしい")];
+  assert.ok(!ids("あたらしい本です。").includes("p_rashii"), "あたらしい 不应识别为 〜らしい");
+  tokens = [tok("学生", "名詞", "一般", "学生"), tok("らしい", "助動詞", "*", "らしい")];
+  assert.ok(ids("学生らしい。").includes("p_rashii"), "らしい 应识别为 〜らしい");
+  // たり：助詞の たり／だり 才算
+  tokens = [tok("食べ", "動詞", "自立", "食べる"), tok("たり", "助詞", "並立助詞", "たり"), tok("飲ん", "動詞", "自立", "飲む"), tok("だり", "助詞", "並立助詞", "たり")];
+  assert.ok(ids("食べたり飲んだりしています。").includes("p_tari"), "たり 应识别为 〜たり");
+  // そうだ：接尾=样态，特殊=传闻，互不混淆
+  tokens = [tok("おいし", "形容詞", "自立", "おいしい"), tok("そう", "名詞", "接尾", "そう"), tok("です", "助動詞", "*", "です")];
+  assert.ok(ids("おいしそうです。").includes("p_souda_you"), "おいしそうです 应是样态");
+  assert.ok(!ids("おいしそうです。").includes("p_souda_den"), "おいしそうです 不应是传闻");
+  tokens = [tok("降る", "動詞", "自立", "降る"), tok("そう", "名詞", "特殊", "そう"), tok("です", "助動詞", "*", "です")];
+  assert.ok(ids("雨が降るそうです。").includes("p_souda_den"), "降るそうです 应是传闻");
+  assert.ok(!ids("雨が降るそうです。").includes("p_souda_you"), "降るそうです 不应是样态");
+  C.setMorphTokenizer(null);
+});
+
 test("句型规则库：正则都能编译且不重复 id", () => {
   const pats = globalThis.JPGrammarPatterns;
   const ids = new Set();
