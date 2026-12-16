@@ -89,6 +89,19 @@ test("分词：DP 全局最优——「ていくつもり」不拆成「いく�
   assert.equal(howMany[0], "いくつ", "「いくつ（几个）」本身不应被拆开：" + howMany.join("|"));
 });
 
+test("活用还原：書かれます→書く、話せます→話す、行かせます→行く", () => {
+  const dict = new Map([
+    ["書く", { w: "書く", k: "かく" }],
+    ["話す", { w: "話す", k: "はなす" }],
+    ["行く", { w: "行く", k: "いく" }],
+    ["見せる", { w: "見せる", k: "みせる" }],
+  ]);
+  assert.equal(C.deinflect("書かれます", dict).base, "書く");
+  assert.equal(C.deinflect("話せます", dict).base, "話す");
+  assert.equal(C.deinflect("行かせます", dict).base, "行く");
+  assert.equal(C.deinflect("見せます", dict).base, "見せる", "一段动词本身应还原成 見せる");
+});
+
 test("振假名只给含汉字的已知词加注", () => {
   const dict = new Map([["学生", { w: "学生", k: "がくせい" }]]);
   const toks = C.toFurigana("学生です。", dict);

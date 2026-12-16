@@ -505,6 +505,18 @@ test("点活用形（あった）会显示原形和释义", () => {
   assert.ok($id("wpKana").textContent.length > 0, "应显示读音");
 });
 
+test("句型判定：忘れます/見せます不是 れる/使役，書かれます/走らせます才是", () => {
+  boot();
+  const dict = S.dict();
+  const ids = (s) => C.analyzeSentence(s, dict, globalThis.JPGrammarPatterns).patterns.map((p) => p.id);
+  assert.ok(!ids("財布を忘れます。").includes("p_reru"), "忘れます 不应识别为 〜れる");
+  assert.ok(!ids("写真を見せます。").includes("p_seru"), "見せます 不应识别为 使役");
+  assert.ok(!ids("友達に知らせます。").includes("p_seru"), "知らせます 不应识别为使役");
+  assert.ok(ids("手紙が書かれます。").includes("p_reru"), "書かれます 应识别为被动");
+  assert.ok(ids("先生は学生を走らせます。").includes("p_seru"), "走らせます 应识别为使役");
+  assert.ok(ids("先生に食べさせます。").includes("p_seru"), "食べさせます 应识别为使役");
+});
+
 test("分词与活用：ください / ければ / かもしれません", () => {
   boot();
   const dict = S.dict();

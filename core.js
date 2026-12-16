@@ -480,6 +480,18 @@
     if (s.endsWith("ければ")) {
       for (const c of inflCandidates(s.slice(0, -3) + "い")) push(c.base, "ければ形");
     }
+    // れます／せます 系（可能・被动・使役的ます形）：書かれます→書く、話せます→話す
+    for (const [suf, form] of [["れませんでした", "れませんでした形"], ["れません", "れません形"], ["れました", "れました形"], ["れます", "れます形"], ["れなかった", "れなかった形"], ["れない", "れない形"], ["れた", "れた形"], ["れて", "れて形"]]) {
+      const stem = strip(suf);
+      if (stem) withStem(stem, "る", form).forEach((x) => push(x.base, x.form));
+    }
+    for (const [suf, form] of [["せませんでした", "せませんでした形"], ["せません", "せません形"], ["せました", "せました形"], ["せます", "せます形"], ["せなかった", "せなかった形"], ["せない", "せない形"], ["せた", "せた形"], ["せて", "せて形"]]) {
+      const stem = strip(suf);
+      if (stem) {
+        withStem(stem, "る", form).forEach((x) => push(x.base, x.form));
+        push(stem + "す", form); // 五段す動詞的可能形：話せます→話す
+      }
+    }
     // い形容词
     for (const [suf, form] of [["かった", "かった形"], ["くない", "くない形"]]) {
       const stem = strip(suf);
@@ -660,6 +672,48 @@
     "か": "疑问，或「或者」",
   };
 
+  // 词典辅助判断：句子里命中的「れ／せ」到底是补助动词（可能・被动・使役），
+  // 还是动词词干本身。例：忘れます（← 忘れる，一段）不是「〜れる」；
+  // 見せます（← 見せる，一段）不是使役；書かれます（← 書く，五段被动）才是「〜れる」。
+  function verbStemBefore(text, idx, dict, opts) {
+    // 在 idx（れ/せ 的位置）往前最多 8 字里，找有没有能接成动词原形的词干
+    const lexicalTail = opts && opts.lexicalTail;
+    const allowRu = !opts || opts.allowRu !== false;
+    const allowSuPassive = !opts || opts.allowSuPassive !== false;
+    for (let len = 1; len <= 8 && idx - len >= 0; len++) {
+      const stem = text.slice(idx - len, idx);
+      const last = stem.slice(-1);
+      const body = stem.slice(0, -1);
+      if (lexicalTail && dict.has(stem + lexicalTail)) continue; // 本身就是该活用形的独立动词，如 見せる／知らせる
+      if (A2U[last] && dict.has(body + A2U[last])) return true;   // 五段被动：書かれます ← 書く
+      if (allowRu && dict.has(stem + "る")) return true;           // 五段可能：取れます ← 取る
+      if (allowSuPassive && last === "さ" && dict.has(body + "する")) return true; // する被动：愛されます ← 愛する
+    }
+    return false;
+  }
+
+  function hasAuxReru(text, dict) {
+    if (!dict || !dict.size) return /(られ|れ)(る|ます|た|ません)/.test(text);
+    const re = /(られ|れ)(る|ます|た|ません)/g;
+    let m;
+    while ((m = re.exec(text))) {
+      if (m[1] === "られ") return true;
+      if (verbStemBefore(text, m.index, dict)) return true;
+    }
+    return false;
+  }
+
+  function hasAuxSeru(text, dict) {
+    if (!dict || !dict.size) return /(させ|せ)(る|ます|た|られ)/.test(text);
+    const re = /(させ|せ)(る|ます|た|られ)/g;
+    let m;
+    while ((m = re.exec(text))) {
+      if (m[1] === "させ") return true;
+      if (verbStemBefore(text, m.index, dict, { lexicalTail: "せる", allowRu: false, allowSuPassive: false })) return true;
+    }
+    return false;
+  }
+
   // 分析一句话：分词 + 助词 + 谓语形态 + 句型
   function analyzeSentence(sentence, dict, patterns) {
     const text = String(sentence || "");
@@ -724,7 +778,12 @@
     const hits = [];
     for (const p of patterns || []) {
       try {
-        if (p.re.test(matchText)) hits.push({ id: p.id, name: p.name, explain: p.explain, level: p.level });
+        let matched;
+        // 「れる／られる」「せる／させる」要靠词典区分补助动词和动词词干
+        if (p.id === "p_reru") matched = hasAuxReru(matchText, dict);
+        else if (p.id === "p_seru") matched = hasAuxSeru(matchText, dict);
+        else matched = p.re.test(matchText);
+        if (matched) hits.push({ id: p.id, name: p.name, explain: p.explain, level: p.level });
       } catch (e) { /* 忽略坏正则 */ }
     }
     return { tokens: toks, particles, forms, patterns: hits };

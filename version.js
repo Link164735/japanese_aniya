@@ -1,6 +1,6 @@
 /* 版本信息（更新检测用） */
 window.JPVersion = {
-  version: "1.2.3",
-  build: "2026-12-16",
+  version: "1.2.4",
+  build: "2026-12-17",
   name: "日语学习 · 陪学版",
 };
