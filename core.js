@@ -641,6 +641,10 @@
   // 分析一句话：分词 + 助词 + 谓语形态 + 句型
   function analyzeSentence(sentence, dict, patterns) {
     const text = String(sentence || "");
+    // 句型匹配用的标点归一化：中文逗号「，」、半角逗号「,」按日语读点「、」处理，
+    // 全角句点「．」按「。」处理。避免「〜から，…」「安いし，おいしいし」这类
+    // 带中文逗号的短句匹配不到需要读点边界的句型。
+    const matchText = text.replace(/[，,]/g, "、").replace(/．/g, "。");
     const toks = segment(text, dict);
     // 助词按字符扫描（分词词表未必收录助词），长助词优先
     const LONG = ["くらい", "ぐらい", "から", "まで", "より", "だけ", "しか", "ほど", "など"];
@@ -698,7 +702,7 @@
     const hits = [];
     for (const p of patterns || []) {
       try {
-        if (p.re.test(text)) hits.push({ id: p.id, name: p.name, explain: p.explain, level: p.level });
+        if (p.re.test(matchText)) hits.push({ id: p.id, name: p.name, explain: p.explain, level: p.level });
       } catch (e) { /* 忽略坏正则 */ }
     }
     return { tokens: toks, particles, forms, patterns: hits };

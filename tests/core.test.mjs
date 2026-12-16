@@ -147,6 +147,18 @@ test("逐句语法：识别句型、助词、谓语时态", () => {
   assert.ok(d.forms.includes("过去肯定（礼貌体）"));
 });
 
+test("逐句语法：中文逗号「，」等标点也能识别句型", () => {
+  const pats = globalThis.JPGrammarPatterns;
+  const ids = (s) => C.analyzeSentence(s, new Map(), pats).patterns.map((p) => p.id);
+  assert.ok(ids("風邪を引いたから，学校を休みました。").includes("p_kara"), "「から，」应识别原因");
+  assert.ok(ids("この店は安いし，おいしいし，駅に近い。").includes("p_shi"), "「し，」应识别并列");
+  assert.ok(ids("彼は来たが，何も言わなかった。").includes("p_ga_gyaku"), "「が，」应识别逆接");
+  assert.ok(ids("これを押すと，ドアが開きます。").includes("p_to_jouken"), "「と，」应识别条件");
+  assert.ok(ids("明日は忙しいから。").includes("p_kara"), "「から。」应识别原因");
+  assert.ok(ids("昨日は雨だった！").includes("p_ta_plain"), "感叹号结尾也应识别过去");
+  assert.ok(ids("昨日は雨だった").includes("p_ta_plain"), "无句末标点时也应识别过去");
+});
+
 test("句型规则库：正则都能编译且不重复 id", () => {
   const pats = globalThis.JPGrammarPatterns;
   const ids = new Set();
